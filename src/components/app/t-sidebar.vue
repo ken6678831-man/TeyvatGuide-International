@@ -9,7 +9,10 @@
       />
       <div class="mid-menu">
         <!-- 菜单项 -->
-        <v-list-item :link="true" :title.attr="'首页'" class="thin-spacer" href="/">
+        <v-list-item to="/" title="国际服 · Asia">
+          <template #prepend><v-icon class="side-icon">mdi-earth</v-icon></template>
+        </v-list-item>
+        <v-list-item :link="true" :title.attr="'首页'" class="thin-spacer" to="/home">
           <template #title>首页</template>
           <template #prepend>
             <img alt="homeIcon" class="side-icon paimon" src="/UI/nav/paimon.webp" />
@@ -439,15 +442,16 @@
             </v-list-item>
           </template>
           <v-list :nav="true" class="side-list-menu" density="compact">
+            <v-list-item to="/" title="HoYoLAB 亚服登录" prepend-icon="mdi-earth" />
             <v-list-item class="side-item-menu sub" @click="tryCaptchaLogin()">
-              <v-list-item-title>验证码登录✨推荐</v-list-item-title>
+              <v-list-item-title>国服验证码登录</v-list-item-title>
               <v-list-item-subtitle>使用手机号登录</v-list-item-subtitle>
               <template #prepend>
                 <v-icon class="side-icon-menu">mdi-shield-key-outline</v-icon>
               </template>
             </v-list-item>
             <v-list-item class="side-item-menu sub" @click="tryCodeLogin()">
-              <v-list-item-title>扫码登录✨推荐</v-list-item-title>
+              <v-list-item-title>国服扫码登录</v-list-item-title>
               <v-list-item-subtitle>使用米游社扫码登录</v-list-item-subtitle>
               <template #prepend>
                 <img alt="launcher" class="side-icon-menu" src="/platforms/mhy/mys.webp" />
@@ -455,7 +459,7 @@
             </v-list-item>
             <v-list-item class="side-item-menu sub" @click="addByCookie()">
               <v-list-item-title>手动添加</v-list-item-title>
-              <v-list-item-subtitle>手动输入Cookie</v-list-item-subtitle>
+              <v-list-item-subtitle>仅限米游社 Cookie</v-list-item-subtitle>
               <template #prepend>
                 <v-icon class="side-icon-menu">mdi-cookie</v-icon>
               </template>
@@ -595,7 +599,7 @@ function handleGameAccountToggle(value: boolean): void {
 }
 const userInfo = computed<TGApp.App.Account.BriefInfo>(() => {
   if (briefInfo.value && briefInfo.value.nickname) return briefInfo.value;
-  return { nickname: "未登录", uid: "-1", desc: "请扫码登录", avatar: "/UI/nav/lumine.webp" };
+  return { nickname: "米游社", uid: "-1", desc: "国服账号", avatar: "/UI/nav/lumine.webp" };
 });
 const themeTitle = computed<string>(() => (theme.value === "default" ? "深色模式" : "浅色模式"));
 

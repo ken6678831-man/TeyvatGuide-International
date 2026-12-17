@@ -2,18 +2,12 @@
   <div class="tab-box">
     <img alt="App" class="tab-icon" src="/icon.webp" />
     <div class="tab-info click" title="点击前往 Github Release" @click="toRelease()">
-      TeyvatGuide Beta
+      TG International
     </div>
     <div class="tab-info">{{ versionApp }}_{{ buildTime }}</div>
     <div class="tab-links">
-      <div class="tab-link" title="点击加入反馈群" @click="toGroup()">
-        <img alt="qq" src="/platforms/other/qq.webp" />
-      </div>
       <div :title="`当前提交:${buildHash}`" class="tab-link" @click="toGithub()">
         <img alt="github" src="/platforms/other/github.webp" />
-      </div>
-      <div class="tab-link" title="点击查看商店页面" @click="toStore()">
-        <img alt="store" src="/platforms/other/microsoft-store.webp" />
       </div>
       <div class="tab-link" title="点击查看更新说明" @click="toSite()">
         <v-icon color="white">mdi-update</v-icon>
@@ -35,23 +29,15 @@ const versionApp = ref<string>();
 onMounted(async () => (versionApp.value = await app.getVersion()));
 
 async function toRelease(): Promise<void> {
-  await openUrl("https://github.com/BTMuli/TeyvatGuide/releases/latest");
-}
-
-async function toGroup(): Promise<void> {
-  await openUrl("https://qm.qq.com/q/hUxIfSWluo");
+  await openUrl("https://github.com/ken6678831-man/TeyvatGuide-International/releases/latest");
 }
 
 async function toGithub(): Promise<void> {
-  await openUrl(`https://github.com/BTMuli/TeyvatGuide/commit/${buildHash}`);
-}
-
-async function toStore(): Promise<void> {
-  await openUrl("https://apps.microsoft.com/detail/9NLBNNNBNSJN");
+  await openUrl(`https://github.com/ken6678831-man/TeyvatGuide-International/commit/${buildHash}`);
 }
 
 async function toSite(): Promise<void> {
-  await openUrl("https://app.btmuli.ink/docs/TeyvatGuide/changelogs.html");
+  await openUrl("https://github.com/ken6678831-man/TeyvatGuide-International/releases");
 }
 </script>
 <style lang="scss" scoped>

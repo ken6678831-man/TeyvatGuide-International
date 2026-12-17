@@ -1,6 +1,6 @@
 /**
  * Github API
- * @since Beta v0.10.0
+ * @since Beta v0.14.2
  */
 
 import showSnackbar from "@comp/func/snackbar.js";
@@ -16,7 +16,7 @@ import TGHttps from "./TGHttps.js";
  */
 async function getLrv(): Promise<string> {
   const LR_API: Readonly<string> =
-    "https://api.github.com/repos/BTMuli/TeyvatGuide/releases/latest";
+    "https://api.github.com/repos/ken6678831-man/TeyvatGuide-International/releases/latest";
   try {
     const lrResp = await TGHttps.get<TGApp.Plugins.Github.LastestReleaseResp>(LR_API);
     return lrResp.data.tag_name.replace("v", "");

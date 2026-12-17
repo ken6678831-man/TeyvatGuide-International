@@ -1,6 +1,6 @@
 /**
  * 祈愿记录页的官服祈愿数据刷新。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  */
 
 import showDialog from "@comp/func/dialog.js";
@@ -68,10 +68,22 @@ export function useGachaRefresh(deps: GachaRefreshDeps) {
 
   /**
    * 执行祈愿数据刷新。
-   * @since Beta v0.13.0
+   * @since Beta v0.14.2
    * @param force - 是否全量刷新
    */
   async function executeRefresh(force: boolean): Promise<void> {
+    if (account.value.region === "os_asia") {
+      await showLoading.start("正在同步亚洲服祈愿记录");
+      try {
+        const { refreshAsia } = await import("@req/asia.js");
+        await refreshAsia(uidCur.value ?? "", "wishes", force);
+        await loadGachaList();
+        showSnackbar.success("亚洲服祈愿已更新");
+      } catch (error) {
+        showSnackbar.error(error instanceof Error ? error.message : "请前往亚服首页同步", 4000);
+      }
+      return;
+    }
     let rfAccount = account.value;
     let rfCk = cookie.value;
     if (!uidCur.value) {

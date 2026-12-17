@@ -68,7 +68,6 @@
 </template>
 <script lang="ts" setup>
 import TGameNav from "@comp/app/t-gameNav.vue";
-import showDialog from "@comp/func/dialog.js";
 import showLoading from "@comp/func/loading.js";
 import showSnackbar from "@comp/func/snackbar.js";
 import PhCompCalendar from "@comp/pageHome/ph-comp-calendar.vue";
@@ -81,12 +80,7 @@ import useBBSStore from "@store/bbs.js";
 import useCommunityBrowsingStore from "@store/communityBrowsing.js";
 import useHomeStore from "@store/home.js";
 import useHutaoStore from "@store/hutao.js";
-import { getVersion } from "@tauri-apps/api/app";
-import { invoke } from "@tauri-apps/api/core";
-import { openUrl } from "@tauri-apps/plugin-opener";
 import { defaultCommunityGid, resolveBrowsingOption } from "@utils/bbs/browsing.js";
-import { compareVersions } from "@utils/common/toolFunc.js";
-import getLrv from "@utils/network/Github.js";
 import TGLogger from "@utils/system/TGLogger.js";
 import { storeToRefs } from "pinia";
 import { computed, defineComponent, onMounted, shallowRef, watch } from "vue";
@@ -111,7 +105,7 @@ const homeStore = useHomeStore();
 const bbsStore = useBBSStore();
 const hutaoStore = useHutaoStore();
 
-const { devMode, isLogin, lastUcts } = storeToRefs(useAppStore());
+const { devMode, isLogin } = storeToRefs(useAppStore());
 const { gameList } = storeToRefs(bbsStore);
 const { recentGid } = storeToRefs(useCommunityBrowsingStore());
 
@@ -150,7 +144,6 @@ onMounted(async () => {
   }
   oldItems.value = showItems.value;
   await loadComp();
-  await checkAppUpdate();
   await hutaoStore.tryAutoRefresh();
 });
 
@@ -226,43 +219,6 @@ async function loadEnd(item: ReturnType<typeof defineComponent>): Promise<void> 
   if (!loadItems.value.includes(compName)) loadItems.value.push(compName);
   else showSnackbar.warn(`${compName} 已加载`);
   if (loadItems.value.length === components.value.length) await showLoading.end();
-}
-
-async function checkAppUpdate(): Promise<void> {
-  const nowTs = Math.floor(Date.now() / 1000);
-  const diffTime = nowTs - lastUcts.value;
-  if (diffTime < 60 * 60 * 24) return;
-  await TGLogger.Info("[Home][CheckAppUpdate]检测版本更新");
-  const versionApp = await getVersion();
-  const versionCheck = await getLrv();
-  if (versionCheck === "0") return;
-  const versionCompare = compareVersions(versionApp, versionCheck);
-  if (versionCompare === 0) {
-    await TGLogger.Info(`[Home][CheckAppUpdate]版本号一致：${versionCheck}`);
-    lastUcts.value = nowTs;
-    return;
-  }
-  if (versionCompare > 0) {
-    await TGLogger.Info(`[Home][CheckAppUpdate]当前版本${versionApp}比远程版本${versionCheck}更新`);
-    lastUcts.value = nowTs;
-    return;
-  }
-  await TGLogger.Info(`[Home][CheckAppUpdate]检测到新版本:${versionCheck}`);
-  const check = await showDialog.checkF({
-    title: "检测到新版本",
-    text: `${versionApp}→${versionCheck}`,
-    otcancel: false,
-    confirmLabel: "前往更新",
-    cancelLabel: "稍后提醒",
-  });
-  lastUcts.value = nowTs;
-  if (!check) return;
-  const isMsix = await invoke<boolean>("is_msix");
-  if (isMsix) {
-    await openUrl("ms-windows-store://pdp/?ProductId=9nlbnnnbnsjn");
-    return;
-  }
-  await openUrl("https://github.com/BTMuli/TeyvatGuide/releases/latest");
 }
 </script>
 <style lang="scss" scoped>

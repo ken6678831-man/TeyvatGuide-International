@@ -1,0 +1,415 @@
+//! HoYoLAB 亚洲服战绩及祈愿。仅允许固定的官方 HTTPS 端点。
+//! @since Beta v0.14.2
+
+use crate::hoyo_auth::{Session, credentials};
+use md5::{Digest, Md5};
+use reqwest::{Client, RequestBuilder, redirect::Policy};
+use serde_json::{Value, json};
+use std::time::Duration;
+use tauri::{State, WebviewWindow};
+
+const RECORD: &str = "https://sg-public-api.hoyolab.com/event/game_record/genshin/api";
+const WISH: &str = "https://public-operation-hk4e-sg.hoyoverse.com/gacha_info/api/getGachaLog";
+const FORMAT: &str = "国际服返回格式变化，未覆盖本地数据";
+const NETWORK: &str = "无法连接国际服，请检查网络后重试";
+
+/// 独立请求客户端，不随重定向转发身份信息。 @since Beta v0.14.2
+fn client() -> Result<Client, String> {
+  const UA: &str = concat!(
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ",
+    "AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15"
+  );
+  Client::builder()
+    .redirect(Policy::none())
+    .timeout(Duration::from_secs(28))
+    .user_agent(UA)
+    .build()
+    .map_err(|_| NETWORK.into())
+}
+
+/// 解析业务状态，不转发服务端原文。 @since Beta v0.14.2
+fn unpack(mut v: Value) -> Result<Value, String> {
+  match v["retcode"].as_i64() {
+    Some(0) if v["data"].is_object() => Ok(v["data"].take()),
+    Some(-100 | 10001) => Err("授权已过期，请重新登录或更新祈愿链接".into()),
+    Some(10102) => Err("请在 HoYoLAB 开启对应战绩或实时便笺权限".into()),
+    Some(1034 | 10035) => Err("请在 HoYoLAB 官方网页完成验证后重试".into()),
+    Some(code) if code != 0 => Err(format!("国际服请求未成功（{code}）")),
+    _ => Err(FORMAT.into()),
+  }
+}
+
+/// 丢弃可能包含请求网址的底层错误。 @since Beta v0.14.2
+async fn request(req: RequestBuilder) -> Result<Value, String> {
+  let r = req.send().await.map_err(|_| NETWORK)?;
+  if !r.status().is_success() {
+    return Err(format!("国际服 HTTP {}", r.status().as_u16()));
+  }
+  unpack(r.json().await.map_err(|_| FORMAT)?)
+}
+
+/// 国际服网页 DS 签名。 @since Beta v0.14.2
+fn ds() -> String {
+  let t = chrono::Utc::now().timestamp();
+  let r: String =
+    uuid::Uuid::new_v4().as_bytes().iter().take(6).map(|b| (b'a' + b % 26) as char).collect();
+  let digest = Md5::digest(format!("salt=6s25p5ox5y14umn1p61aqyyvbvvl3lrt&t={t}&r={r}"));
+  format!("{t},{r},{}", hex::encode(digest))
+}
+
+/// 固定高难战绩路由及赛季参数。 @since Beta v0.14.2
+fn challenge_route(kind: &str) -> Option<(&'static str, &'static [(&'static str, &'static str)])> {
+  match kind {
+    "abyss1" => Some(("spiralAbyss", &[("schedule_type", "1")])),
+    "abyss2" => Some(("spiralAbyss", &[("schedule_type", "2")])),
+    "combat" => Some(("role_combat", &[("active", "1"), ("need_detail", "true")])),
+    "challenge" => Some(("hard_challenge", &[("need_detail", "true")])),
+    "master" => Some(("char_master", &[])),
+    "popularity" => Some(("hard_challenge/popularity", &[])),
+    _ => None,
+  }
+}
+
+/// 请求亚洲服战绩。 @since Beta v0.14.2
+async fn fetch(
+  client: &Client,
+  ck: &str,
+  uid: &str,
+  kind: &str,
+  ids: &[u64],
+) -> Result<Value, String> {
+  let (endpoint, extra) = challenge_route(kind).unwrap_or((kind, &[]));
+  let url = format!("{RECORD}/{endpoint}");
+  let payload = json!({"server":"os_asia","role_id":uid});
+  let req = match kind {
+    "character/detail" => {
+      client.post(url).json(&json!({"role_id":uid,"server":"os_asia","character_ids":ids}))
+    }
+    "character/list" => client.post(url).json(&payload),
+    "index" | "dailyNote" => client.get(url).query(&[("server", "os_asia"), ("role_id", uid)]),
+    k if challenge_route(k).is_some() => {
+      client.get(url).query(&[("server", "os_asia"), ("role_id", uid)]).query(extra)
+    }
+    _ => return Err(FORMAT.into()),
+  };
+  request(
+    req
+      .header("Cookie", ck)
+      .header("Referer", "https://act.hoyolab.com/")
+      .header("Origin", "https://act.hoyolab.com")
+      .header("x-rpc-app_version", "1.5.0")
+      .header("x-rpc-client_type", "5")
+      .header("x-rpc-language", "zh-cn")
+      .header("x-rpc-lang", "zh-cn")
+      .header("DS", ds()),
+  )
+  .await
+}
+
+/// 缺省可选数组。格式不兼容时拒绝写入。 @since Beta v0.14.2
+fn arrays(v: &mut Value, fields: &[&str]) -> Result<(), String> {
+  if !v.is_object() {
+    return Err(FORMAT.into());
+  }
+  for k in fields {
+    if v[*k].is_null() {
+      v[*k] = json!([]);
+    }
+    if !v[*k].is_array() {
+      return Err(FORMAT.into());
+    }
+  }
+  Ok(())
+}
+
+/// 适配战绩地区展示和可选字段。 @since Beta v0.14.2
+fn normalize_index(mut v: Value) -> Result<Value, String> {
+  if !v["role"].is_object() || !v["stats"].is_object() {
+    return Err(FORMAT.into());
+  }
+  arrays(&mut v, &["world_explorations", "avatars", "homes"])?;
+  let mut fallback = vec![];
+  for area in v["world_explorations"].as_array_mut().ok_or(FORMAT)? {
+    arrays(area, &["offerings"])?;
+    if area["parent_id"].as_u64().unwrap_or(0) == 0 {
+      fallback.push(json!({"exploration_id":area["id"],"group":{"items":[]}}));
+    }
+  }
+  if v["world_explore_display"].is_null() {
+    v["world_explore_display"] = v["world_exploration_display"].take();
+  }
+  if v["world_explore_display"].is_null() {
+    v["world_explore_display"] = Value::Array(fallback);
+  }
+  for group in v["world_explore_display"].as_array_mut().ok_or(FORMAT)? {
+    if !group.is_object() {
+      return Err(FORMAT.into());
+    }
+    if group["group"].is_null() {
+      group["group"] = json!({});
+    }
+    arrays(&mut group["group"], &["items"])?;
+    for item in group["group"]["items"].as_array_mut().ok_or(FORMAT)? {
+      arrays(item, &["area_ids"])?;
+    }
+  }
+  Ok(v)
+}
+
+/// 角色详情转换为原有 SQLite 角色表所需结构。 @since Beta v0.14.2
+fn normalize_avatar(v: &mut Value) -> Result<(), String> {
+  if !v["base"]["id"].is_u64()
+    || !v["weapon"]["id"].is_u64()
+    || !v["weapon"]["main_property"].is_object()
+  {
+    return Err(FORMAT.into());
+  }
+  arrays(
+    v,
+    &[
+      "relics",
+      "constellations",
+      "skills",
+      "costumes",
+      "selected_properties",
+      "base_properties",
+      "extra_properties",
+      "element_properties",
+    ],
+  )?;
+  for relic in v["relics"].as_array_mut().ok_or(FORMAT)? {
+    if !relic["main_property"].is_object() {
+      return Err(FORMAT.into());
+    }
+    arrays(relic, &["sub_property_list"])?;
+  }
+  if v["recommend_relic_property"].is_null() {
+    v["recommend_relic_property"] =
+      json!({"has_set_recommend_prop":false,"custom_properties":null});
+  }
+  let rec = &mut v["recommend_relic_property"];
+  if !rec.is_object() {
+    return Err(FORMAT.into());
+  }
+  if rec["recommend_properties"].is_null() {
+    rec["recommend_properties"] = json!({});
+  }
+  arrays(
+    &mut rec["recommend_properties"],
+    &[
+      "sand_main_property_list",
+      "goblet_main_property_list",
+      "circlet_main_property_list",
+      "sub_property_list",
+    ],
+  )?;
+  Ok(())
+}
+
+/// 仅在所有角色分批同步完成后交给前端一次写入。 @since Beta v0.14.2
+#[tauri::command]
+pub async fn asia_data(
+  window: WebviewWindow,
+  state: State<'_, Session>,
+  uid: String,
+  kind: String,
+) -> Result<Value, String> {
+  let ck = credentials(&window, &state, &uid).await?;
+  let c = client()?;
+  match kind.as_str() {
+    "index" => normalize_index(fetch(&c, &ck, &uid, "index", &[]).await?),
+    "dailyNote" => {
+      let mut v = fetch(&c, &ck, &uid, "dailyNote", &[]).await?;
+      if !v["current_resin"].is_number() || !v["max_resin"].is_number() {
+        return Err(FORMAT.into());
+      }
+      arrays(&mut v, &["expeditions"])?;
+      Ok(v)
+    }
+    k if challenge_route(k).is_some() => fetch(&c, &ck, &uid, k, &[]).await,
+    "characters" => {
+      let list = fetch(&c, &ck, &uid, "character/list", &[]).await?;
+      let ids: Vec<_> = list["list"]
+        .as_array()
+        .ok_or(FORMAT)?
+        .iter()
+        .map(|v| v["id"].as_u64().ok_or(FORMAT))
+        .collect::<Result<_, _>>()?;
+      if ids.is_empty() {
+        return Err("角色列表为空，请检查 HoYoLAB 的角色展示权限".into());
+      }
+      let mut all = vec![];
+      for chunk in ids.chunks(20) {
+        let mut res = fetch(&c, &ck, &uid, "character/detail", chunk).await?;
+        let mut pending = chunk.to_vec();
+        for item in res["list"].as_array_mut().ok_or(FORMAT)? {
+          normalize_avatar(item)?;
+          let i =
+            pending.iter().position(|id| Some(*id) == item["base"]["id"].as_u64()).ok_or(FORMAT)?;
+          pending.swap_remove(i);
+          all.push(item.take());
+        }
+        if !pending.is_empty() {
+          return Err("角色详情不完整，已保留上次数据".into());
+        }
+      }
+      Ok(Value::Array(all))
+    }
+    _ => Err(FORMAT.into()),
+  }
+}
+
+/// 只提取官方历史链接中的参数，永不向用户提供的地址发请求。 @since Beta v0.14.2
+fn wish_key(link: &str) -> Result<String, String> {
+  let bad = "请使用原神国际服亚洲服务器的完整祈愿记录链接";
+  let url = url::Url::parse(link.trim()).map_err(|_| bad)?;
+  if url.scheme() != "https"
+    || !url.domain().is_some_and(|d| d.ends_with(".hoyoverse.com") || d.ends_with(".hoyolab.com"))
+  {
+    return Err(bad.into());
+  }
+  let mut key = None;
+  for (k, v) in url.query_pairs() {
+    match k.as_ref() {
+      "region" if v != "os_asia" => return Err(bad.into()),
+      "game_biz" if v != "hk4e_global" => return Err(bad.into()),
+      "authkey" if !v.is_empty() => key = Some(v.into_owned()),
+      _ => {}
+    }
+  }
+  key.ok_or_else(|| bad.into())
+}
+
+/// 校验祈愿归属和长整型记录编号，白名单输出 UIGF 字段。 @since Beta v0.14.2
+fn wish_row(v: &Value, uid: &str) -> Result<Value, String> {
+  if v["uid"] != uid {
+    return Err("祈愿记录与当前亚洲服 UID 不匹配，未导入".into());
+  }
+  let id = v["id"].as_str().ok_or(FORMAT)?;
+  let pool = v["gacha_type"].as_str().ok_or(FORMAT)?;
+  if id.is_empty()
+    || !id.bytes().all(|b| b.is_ascii_digit())
+    || !v["name"].is_string()
+    || !v["time"].is_string()
+  {
+    return Err(FORMAT.into());
+  }
+  Ok(
+    json!({"id":id,"gacha_type":pool,"uigf_gacha_type":if pool=="400"{"301"}else{pool},"item_id":v["item_id"].as_str().unwrap_or(""),"count":v["count"],"time":v["time"],"name":v["name"],"item_type":v["item_type"],"rank_type":v["rank_type"]}),
+  )
+}
+
+/// 祈愿按池翻页，只在内存中短暂使用授权参数。 @since Beta v0.14.2
+#[tauri::command]
+pub async fn asia_wishes(
+  window: WebviewWindow,
+  state: State<'_, Session>,
+  uid: String,
+  link: Option<String>,
+  latest: Option<std::collections::HashMap<String, String>>,
+) -> Result<Vec<Value>, String> {
+  let ck = credentials(&window, &state, &uid).await?;
+  let c = client()?;
+  let key = if let Some(link) = link {
+    wish_key(&link)?
+  } else {
+    let body = json!({
+      "game_uid": uid, "game_biz": "hk4e_global", "region": "os_asia",
+      "auth_appid": "webview_gacha"
+    });
+    let endpoint = "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken";
+    let res = request(c.post(endpoint).header("Cookie", ck).json(&body))
+      .await
+      .map_err(|_| "无法自动授权，请改用国际服祈愿记录链接或导入 UIGF")?;
+    let raw = res["authkey"].as_str().ok_or(FORMAT)?;
+    url::form_urlencoded::parse(format!("a={}", raw.replace('+', "%2B")).as_bytes())
+      .next()
+      .ok_or(FORMAT)?
+      .1
+      .into_owned()
+  };
+  let mut rows = vec![];
+  let mut seen = std::collections::HashSet::new();
+  for pool in ["301", "400", "302", "200", "100", "500"] {
+    let mut end = "0".to_string();
+    for page in 0..500 {
+      let data = request(c.get(WISH).query(&[
+        ("authkey", &key[..]),
+        ("authkey_ver", "1"),
+        ("lang", "zh-cn"),
+        ("game_biz", "hk4e_global"),
+        ("region", "os_asia"),
+        ("gacha_type", pool),
+        ("real_gacha_type", pool),
+        ("size", "20"),
+        ("end_id", &end),
+      ]))
+      .await?;
+      let list = data["list"].as_array().ok_or(FORMAT)?;
+      let mut reached = false;
+      for v in list {
+        let row = wish_row(v, &uid)?;
+        if latest.as_ref().and_then(|m| m.get(pool)).is_some_and(|id| row["id"] == *id) {
+          reached = true;
+          break;
+        }
+        if seen.insert(row["id"].as_str().ok_or(FORMAT)?.to_string()) {
+          rows.push(row);
+        }
+      }
+      if reached || list.len() < 20 {
+        break;
+      }
+      let last = list.last().and_then(|v| v["id"].as_str()).ok_or(FORMAT)?;
+      if last == end || page == 499 {
+        return Err("祈愿分页异常，未导入".into());
+      }
+      end = last.to_string();
+      tokio::time::sleep(Duration::from_millis(350)).await;
+    }
+    tokio::time::sleep(Duration::from_millis(350)).await;
+  }
+  Ok(rows)
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+  #[test]
+  fn challenge_params() {
+    assert_eq!(challenge_route("abyss2").unwrap().1, [("schedule_type", "2")]);
+    assert_eq!(challenge_route("combat").unwrap().0, "role_combat");
+    assert_eq!(challenge_route("challenge").unwrap().0, "hard_challenge");
+    assert!(challenge_route("untrusted").is_none());
+  }
+  #[test]
+  fn error_boundary() {
+    assert!(unpack(json!({"retcode":0,"data":{"ok":true}})).is_ok());
+    assert!(unpack(json!({"retcode":0,"data":null})).is_err());
+    assert!(!unpack(json!({"retcode":-100,"message":"echo"})).unwrap_err().contains("echo"));
+  }
+  #[test]
+  fn record_shape() {
+    let v = normalize_index(json!({"role":{},"stats":{},"world_explorations":[{"id":7}]})).unwrap();
+    assert_eq!(v["world_explore_display"][0]["exploration_id"], 7);
+    assert!(normalize_index(json!({"role":{},"stats":{},"homes":3})).is_err());
+  }
+  #[test]
+  fn equipped_gear() {
+    let mut v = json!({"base":{"id":12},"weapon":{"id":6,"main_property":{}},"relics":[{"main_property":{}}]});
+    normalize_avatar(&mut v).unwrap();
+    assert!(v["skills"].is_array());
+    assert!(v["relics"][0]["sub_property_list"].is_array());
+    assert!(normalize_avatar(&mut json!({"base":{}})).is_err());
+  }
+  #[test]
+  fn wishes() {
+    assert!(wish_key("https://hoyoverse.com.invalid/?authkey=x").is_err());
+    assert!(wish_key("https://a.hoyoverse.com/?region=os_euro&authkey=x").is_err());
+    let row = json!({"id":"99999999999999999999","name":"物品","gacha_type":"400","time":"2026-01-01 01:00:00","uid":"800000001"});
+    assert!(wish_row(&row, "800000002").is_err());
+    let v = wish_row(&row, "800000001").unwrap();
+    assert_eq!(v["id"], row["id"]);
+    assert_eq!(v["uigf_gacha_type"], "301");
+  }
+}

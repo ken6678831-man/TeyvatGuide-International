@@ -1,6 +1,6 @@
 /**
  * 主路由模块
- * @since Beta v0.13.2
+ * @since Beta v0.14.2
  */
 import { platform } from "@tauri-apps/plugin-os";
 import type { RouteRecordRaw } from "vue-router";
@@ -10,6 +10,11 @@ import { createCommunityProfileChildren } from "./communityProfile.js";
 const mainRoutes = (<const>[
   {
     path: "/",
+    name: "国际服亚服",
+    component: async () => await import("@/pages/User/Asia.vue"),
+  },
+  {
+    path: "/home",
     name: "首页",
     component: async () => await import("@/pages/common/PageHome.vue"),
   },

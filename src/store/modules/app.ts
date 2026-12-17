@@ -1,6 +1,6 @@
 /**
  * 应用状态管理
- * @since Beta v0.14.1
+ * @since Beta v0.14.2
  */
 
 import bbsEnum from "@enum/bbs.js";
@@ -38,7 +38,7 @@ const useAppStore = defineStore(
     /** 设备信息 */
     const deviceInfo = ref<TGApp.App.Device.DeviceInfo>(getInitDeviceInfo());
     /** 服务器 */
-    const server = ref<TGApp.Game.Base.ServerTypeEnum>(gameEnum.server.CN_QD01);
+    const server = ref<TGApp.Game.Base.ServerTypeEnum>(gameEnum.server.OS_ASIA);
     /** 语言 */
     const lang = ref<TGApp.Game.Anno.AnnoLangEnum>(gameEnum.anno.lang.CHS);
     /** 最近的资讯类型 */
@@ -123,7 +123,7 @@ const useAppStore = defineStore(
       theme.value = "default";
       isLogin.value = false;
       sidebar.value.collapse = true;
-      server.value = "cn_gf01";
+      server.value = "os_asia";
       lang.value = "zh-cn";
       recentNewsType.value = bbsEnum.post.newsType.NOTICE;
       needResize.value = "true";

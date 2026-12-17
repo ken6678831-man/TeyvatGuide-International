@@ -120,10 +120,13 @@ type TucPopOverlayProps = {
   uid?: string;
 };
 
-const serverOptions: ReadonlyArray<ServerToggle> = [
-  { text: "官方服", value: gameEnum.server.CN_GF01 },
-  { text: "渠道服", value: gameEnum.server.CN_QD01 },
-];
+const serverOptions = computed<ReadonlyArray<ServerToggle>>(() =>
+  resolveServer(uid) === gameEnum.server.OS_ASIA
+    ? [{ text: "亚服", value: gameEnum.server.OS_ASIA }]
+    : uid?.startsWith("5")
+      ? [{ text: "渠道服", value: gameEnum.server.CN_QD01 }]
+      : [{ text: "官方服", value: gameEnum.server.CN_GF01 }],
+);
 
 const { periodName, periodRange, topOffset = "64px", uid } = defineProps<TucPopOverlayProps>();
 const visible = defineModel<boolean>({ required: true });
@@ -137,7 +140,7 @@ const refreshTime = ref<string>();
 let popReqId = 0;
 const serverLabel = computed<string>(() => gameEnum.serverDesc(server.value));
 const currentServerText = computed<string>(() => {
-  const find = serverOptions.find((item) => item.value === server.value);
+  const find = serverOptions.value.find((item) => item.value === server.value);
   return find?.text ?? serverLabel.value;
 });
 const periodTag = computed<string>(() => {
@@ -198,6 +201,7 @@ function onPopBeforeLeave(el: Element): void {
 }
 
 function resolveServer(gameUid?: string): TGApp.Game.Base.ServerTypeEnum {
+  if (/^(?:8|18)\d{8}$/.test(gameUid ?? "")) return gameEnum.server.OS_ASIA;
   if (gameUid?.startsWith("5")) return gameEnum.server.CN_QD01;
   return gameEnum.server.CN_GF01;
 }
@@ -239,7 +243,14 @@ async function refreshPopList(hint: boolean = true): Promise<void> {
   reqPop.value = true;
   let resp: TGApp.Game.Challenge.PopularityResp | undefined;
   try {
-    resp = await recordReq.challenge.pop(server.value);
+    if (server.value === gameEnum.server.OS_ASIA) {
+      const { requestChallenge } = await import("@req/asia.js");
+      resp = {
+        retcode: 0,
+        message: "",
+        data: await requestChallenge<TGApp.Game.Challenge.PopularityRes>(uid ?? "", "popularity"),
+      };
+    } else resp = await recordReq.challenge.pop(server.value, uid ?? "");
     if (reqId !== popReqId) return;
     if (resp.retcode !== 0) {
       reqPop.value = false;

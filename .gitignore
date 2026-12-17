@@ -16,3 +16,35 @@ package-lock.json
 
 # Local Remotion video templates
 /remotion/
+
+# International local builds, exports and credentials
+.DS_Store
+/work/
+/outputs/
+RELEASE_PROGRESS.md
+.env
+.env.*
+!.env.production
+*.local
+*.db
+*.db-*
+*.sqlite*
+*.log
+*.dmg
+*.app/
+*.dSYM/
+*.pem
+*.p12
+*.p8
+*.key
+*.mobileprovision
+*.keychain*
+*.har
+*.cookie
+cookies*.json
+cookies*.txt
+credentials*.json
+*UIGF*.json
+*.session
+*.token
+.cache/

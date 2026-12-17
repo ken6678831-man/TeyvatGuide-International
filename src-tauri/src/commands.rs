@@ -1,5 +1,5 @@
 // 命令模块，负责处理命令
-// @since Beta v0.12.0
+// @since Beta v0.14.2
 
 use crate::utils;
 use serde::{Deserialize, Serialize};
@@ -250,7 +250,7 @@ pub async fn init_app(app_handle: AppHandle) {
 
 /// 创建或复用指定 label 的窗口。
 ///
-/// @since Beta v0.12.0
+/// @since Beta v0.14.2
 ///
 /// # 参数
 /// - `app_handle`: 应用句柄。
@@ -268,6 +268,9 @@ pub async fn create_window(
   url: String,
   option: WindowConfig,
 ) -> Result<(), String> {
+  if label == crate::hoyo_auth::LOGIN_LABEL {
+    return Err("禁止操作 HoYoLAB 登录窗口".into());
+  }
   with_window_label_lock(&label, || {
     if let Some(window) = app_handle.get_webview_window(&label) {
       let current_url = window.url().map_err(|error| error.to_string())?;
@@ -319,7 +322,7 @@ pub async fn destroy_window(app_handle: AppHandle, label: String) -> Result<(), 
 
 /// 在指定窗口中执行 JavaScript。
 ///
-/// @since Beta v0.12.0
+/// @since Beta v0.14.2
 ///
 /// # 参数
 /// - `app_handle`: 应用句柄。
@@ -331,6 +334,9 @@ pub async fn destroy_window(app_handle: AppHandle, label: String) -> Result<(), 
 /// - `Err(String)`: 未找到窗口或执行失败的错误描述。
 #[tauri::command]
 pub async fn execute_js(app_handle: AppHandle, label: String, js: String) -> Result<(), String> {
+  if label == crate::hoyo_auth::LOGIN_LABEL {
+    return Err("禁止操作 HoYoLAB 登录窗口".into());
+  }
   with_window_label_lock(&label, || {
     let window =
       app_handle.get_webview_window(&label).ok_or_else(|| format!("未找到窗口：{label}"))?;

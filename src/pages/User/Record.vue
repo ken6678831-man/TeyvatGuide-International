@@ -241,6 +241,22 @@ async function handleLegacyRecord(uid: number, sequence: number): Promise<void> 
 }
 
 async function refreshRecord(uidOverride?: number): Promise<boolean> {
+  if (account.value.region === "os_asia") {
+    if (isRefresh.value) return false;
+    isRefresh.value = true;
+    try {
+      const { refreshAsia } = await import("@req/asia.js");
+      await refreshAsia(String(uidOverride ?? uidCur.value), "index");
+      await loadRecord();
+      showSnackbar.success("亚洲服战绩已更新");
+      return true;
+    } catch (error) {
+      showSnackbar.error(error instanceof Error ? error.message : "请前往亚服首页同步", 4000);
+      return false;
+    } finally {
+      isRefresh.value = false;
+    }
+  }
   const refreshData = await getRfAc(
     (uidOverride ?? uidCur.value)?.toString(),
     account.value,

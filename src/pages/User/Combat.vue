@@ -338,6 +338,11 @@ async function tryLoginHutao(): Promise<void> {
 }
 
 async function refreshCombat(): Promise<void> {
+  if (account.value.region === "os_asia") {
+    const { refreshActivity } = await import("@req/asiaChallenge.js");
+    await refreshActivity(uidCur.value, "combat", loadCombat);
+    return;
+  }
   const refreshData = await getRfAc(
     uidCur.value,
     account.value,
@@ -383,6 +388,22 @@ async function refreshCombat(): Promise<void> {
 }
 
 async function loadCharMaster(): Promise<void> {
+  if (account.value.region === "os_asia") {
+    try {
+      const { requestChallenge } = await import("@req/asia.js");
+      const data = await requestChallenge<TGApp.Game.Combat.CharRes>(uidCur.value ?? "", "master");
+      if (!data.is_unlock) {
+        showSnackbar.warn("尚未解锁");
+        return;
+      }
+      charMasters.value = data.list;
+      await hideAllOverlay();
+      showChar.value = true;
+    } catch (error) {
+      showSnackbar.error(error instanceof Error ? error.message : "亚服数据暂不可用");
+    }
+    return;
+  }
   const gcFind = await TSUserAccount.game.getAccountByGid(uidCur.value!.toString());
   if (!gcFind) {
     showSnackbar.warn(`未找到 ${maskUid(uidCur.value)} 对应 UID，无法获取对应游迹数据`);
@@ -426,6 +447,26 @@ async function loadCharMaster(): Promise<void> {
 }
 
 async function loadTarot(): Promise<void> {
+  if (account.value.region === "os_asia") {
+    try {
+      const { requestChallenge } = await import("@req/asia.js");
+      const data = await requestChallenge<TGApp.Game.Combat.CombatRes>(
+        uidCur.value ?? "",
+        "combat",
+      );
+      if (!data.is_unlock) {
+        showSnackbar.warn("尚未解锁");
+        return;
+      }
+      if (!data.tarot_card_state) throw new Error("暂无圣牌数据");
+      tarotStat.value = data.tarot_card_state;
+      await hideAllOverlay();
+      showTarot.value = true;
+    } catch (error) {
+      showSnackbar.error(error instanceof Error ? error.message : "亚服数据暂不可用");
+    }
+    return;
+  }
   const gcFind = await TSUserAccount.game.getAccountByGid(uidCur.value!.toString());
   if (!gcFind) {
     showSnackbar.warn(`未找到 ${maskUid(uidCur.value)} 对应 UID，无法获取对应圣牌数据`);

@@ -1,5 +1,5 @@
 // 系统托盘模块，负责创建和管理系统托盘图标
-// @since Beta v0.12.1
+// @since Beta v0.14.2
 
 #[cfg(target_os = "windows")]
 use tauri::Emitter;
@@ -21,6 +21,7 @@ fn show_main_window<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// 创建系统托盘图标
+/// @since Beta v0.14.2
 pub fn create_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
   // 创建托盘菜单
   #[cfg(target_os = "windows")]
@@ -47,7 +48,7 @@ pub fn create_tray<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<()> {
   // 创建托盘图标并设置事件处理
   let _tray = TrayIconBuilder::new()
     .icon(icon)
-    .tooltip("Teyvat Guide")
+    .tooltip("TG International")
     .menu(&menu)
     .on_menu_event(|app, event| match event.id.as_ref() {
       #[cfg(target_os = "windows")]

@@ -82,7 +82,9 @@
         <div>
           <v-icon size="18">mdi-package-variant-closed</v-icon>
           <h3>材料汇总</h3>
-          <span class="ucps-section-hint">按目标优先级分配当前背包库存</span>
+          <span class="ucps-section-hint">{{
+            bagMaterials.size ? "按目标优先级分配当前背包库存" : "无背包数据，库存按 0 计算"
+          }}</span>
         </div>
         <v-chip
           :color="missingKinds > 0 ? 'var(--tgc-od-red)' : 'var(--tgc-od-green)'"

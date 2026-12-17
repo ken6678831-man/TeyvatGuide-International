@@ -1,6 +1,6 @@
 /**
  * TakumiRecordGenshinApi 相关请求
- * @since Beta v0.14.1
+ * @since Beta v0.14.2
  */
 
 import gameEnum from "@enum/game.js";
@@ -247,24 +247,20 @@ async function spiralAbyss(
 
 /**
  * 获取赋光之人列表
- * @since Beta v0.10.1
+ * @since Beta v0.14.2
  * @param server - 区服
+ * @param roleId - 已选择的国服角色
  * @returns 赋光之人列表响应数据
  */
 async function hardChallengePopularity(
-  server: TGApp.Game.Base.ServerTypeEnum = gameEnum.server.CN_GF01,
+  server: TGApp.Game.Base.ServerTypeEnum,
+  roleId: string,
 ): Promise<TGApp.Game.Challenge.PopularityResp> {
-  let roleId: number | undefined;
-  switch (server) {
-    case gameEnum.server.CN_GF01:
-      roleId = 147991965;
-      break;
-    case gameEnum.server.CN_QD01:
-      roleId = 500299765;
-      break;
-    default:
-      throw new Error("不支持的服务器");
-  }
+  if (
+    !/^[125]\d{8}$/.test(roleId) ||
+    server !== (roleId.startsWith("5") ? gameEnum.server.CN_QD01 : gameEnum.server.CN_GF01)
+  )
+    throw new Error("请选择对应区服的游戏角色");
   const resp = await TGHttps.get<TGApp.Game.Challenge.PopularityResp>(
     `${trgAbu}hard_challenge/popularity`,
     { query: { server, role_id: roleId } },

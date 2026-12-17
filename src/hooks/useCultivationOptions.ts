@@ -1,6 +1,6 @@
 /**
  * 养成计算页的角色与武器选项推导。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  */
 
 import { getRcStar, getZhElement } from "@utils/common/toolFunc.js";
@@ -30,8 +30,13 @@ const WEAPON_WIKI_ORDER = new Map(
     .map((weapon, index) => [weapon.id, index]),
 );
 
-/** 选项域依赖的共享状态。 */
+/**
+ * 选项域依赖的共享状态。
+ * @since Beta v0.14.2
+ */
 type CultivationOptionsDeps = {
+  /** 亚服本地计算不支持需要在线元素数据的旅行者。 */
+  isAsia: ComputedRef<boolean>;
   /** 本地战绩角色列表 */
   roles: Ref<Array<TGApp.Sqlite.Character.TableTrans>>;
   /** 本地武器选项列表 */
@@ -60,7 +65,7 @@ type CultivationOptionsDeps = {
 
 /**
  * 创建养成计算的角色与武器选项推导。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  * @param deps - 共享状态依赖
  * @returns 选项 computed、选中项与选择恢复/优选函数
  */
@@ -112,7 +117,10 @@ export function useCultivationOptions(deps: CultivationOptionsDeps) {
         options.push(createLocalCharacterOption(role));
       }
     }
-    return options.sort(compareCharacterOptions);
+    const available = deps.isAsia.value
+      ? options.filter((option) => !TRAVELER_IDS.has(option.value))
+      : options;
+    return available.sort(compareCharacterOptions);
   });
   const apiAvatarCatalog = computed<Array<TGApp.Game.Calculate.AvatarListItem>>(() => {
     const catalogMap = new Map<number, TGApp.Game.Calculate.AvatarListItem>();

@@ -1,189 +1,32 @@
----
-Author: 目棃
-Description: 说明文档
-Date: 2023-03-05
-Update: 2026-11-25
----
+# TeyvatGuide-International
 
-> 本文档 [`Frontmatter`](https://github.com/BTMuli/MuCli#Frontmatter) 由 [MuCli](https://github.com/BTMuli/Mucli) 自动生成于 `2023-03-05 14:41:55`
->
-> 更新于 `2026-11-25 12:43:03`
+An unofficial fork of TeyvatGuide for Genshin Impact players on the Asia server, currently available exclusively for macOS.
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/BTMuli/TeyvatGuide) [![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FBTMuli%2FTeyvatGuide.svg?type=shield)](https://app.fossa.com/projects/git%2Bgithub.com%2FBTMuli%2FTeyvatGuide?ref=badge_shield)
+基于 [BTMuli/TeyvatGuide v0.14.1](https://github.com/BTMuli/TeyvatGuide/tree/v0.14.1) 的非官方分支，保留中文界面与本地统计。与原作者、米哈游及 HoYoverse 无官方隶属关系。开发和测试使用了 OpenAI Codex 辅助。
 
-[![](https://img.shields.io/github/last-commit/BTMuli/TeyvatGuide)](https://github.com/BTMuli/TeyvatGuide/commits) [![](https://img.shields.io/github/commits-since/BTMuli/TeyvatGuide/latest?include_prereleases)](https://github.com/BTMuli/TeyvatGuide/commits)
+## 安装与使用 · Install
 
-[![](https://img.shields.io/badge/UIAF-v1.1-orange?style=for-the-badge)](./docs/standards/UIAF.md) [![](https://img.shields.io/badge/UIGF-v3.0-red?style=for-the-badge)](./docs/standards/UIGF3.md) [![](https://img.shields.io/badge/UIGF-v4.2-red?style=for-the-badge)](./docs/standards/UIGF.md)
+- **Apple Silicon · arm64**。在 macOS 27.3 上测试，未验证 Intel 或其他系统版本。Tested on macOS 27.3 only. The interface is in Chinese.
+- 在[本仓库发布页](https://github.com/ken6678831-man/TeyvatGuide-International/releases)选择同一版本的 DMG 和校验文件。如尚无发布，请等待正式版本。下载后在文件所在目录运行下方命令，校验失败时停止安装。Download both files from the same release and verify the checksum before opening.
+- 打开 DMG，将 **TG International** 拖入「应用程序」。可与原版并存。Drag the app to Applications. It has a separate bundle ID and data directory.
+- 本版使用本地临时签名，未经 Apple Developer ID 签名或公证。仅在确认来源可信且校验通过后，如果首次打开提示开发者无法验证，可按 [Apple 指引](https://support.apple.com/en-us/102445) 在「系统设置 → 隐私与安全性」中为该应用选择「仍要打开」。如果系统提示恶意软件、应用损坏或文件被篡改，请停止。Do not disable Gatekeeper. For this ad-hoc signed, unnotarized build, use Apple's app-specific **Open Anyway** only if you trust the source and have verified the file.
 
-[![](https://img.shields.io/github/license/BTMuli/TeyvatGuide?style=for-the-badge)](./LICENSE)
-
-<div style="width: 100%; text-align: center; margin: 0 auto;">
-  <img alt="icon" src="https://s2.loli.net/2023/10/19/Y5DpBQRy3usLHEb.png" />
-</div>
-
-# Teyvat Guide
-
-基于 Tauri 2 的原神工具应用，支持 Windows 和 macOS 平台。
-
-Game tool for Genshin Impact players, built with Tauri 2 and supporting Windows and macOS.
-
-## 下载 / Download
-
-> Windows 版本已经通过微软商店审核，可以直接在商店下载。
-
-<a href="https://apps.microsoft.com/store/detail/9NLBNNNBNSJN?launch=true&cid=BTMuli&mode=mini">
-	<img src="https://get.microsoft.com/images/zh-cn%20dark.svg" alt="download"/>
-</a>
-
-> macOS 用户可以通过 Github Release 下载，可能需要[额外操作](docs/macos-gatekeeper/README.md)以打开。
-
-> macOS users could download the app from GitHub release, [extra steps](docs/macos-gatekeeper/README-EN.md) are needed to open the app.
-
-[![GitHub release (latest by date)](https://img.shields.io/github/v/release/BTMuli/TeyvatGuide?style=for-the-badge)](https://github.com/BTMuli/TeyvatGuide/releases/latest)
-
-## 仓库概况 / Repo Stats
-
-![Status](https://repobeats.axiom.co/api/embed/345d4bae5dc7e5184af4452b9dad01a671e220b3.svg "Repobeats analytics image")
-
-## 功能 / Features
-
-- 免登陆功能：
-  - [x] 限时祈愿、近期活动、素材日历及养成目标
-  - [x] 限时祈愿卡池与 UP 物品详情查看、分享
-  - [x] 游戏内公告&活动获取
-  - [x] 米游社官方帖获取（支持通过 ID 获取）
-  - [x] 米游社各分区帖子获取（支持通过 ID 获取）
-  - [x] 米游社话题帖子获取（通过话题点击跳转）
-  - [x] 他人主页信息获取
-  - [x] 他人合集信息获取
-  - [x] 成就管理（UIAF v1.1），支持 [`Yae`](https://github.com/HolographicHat/Yae) 导入 & 自动导入（内置Yae）
-  - [x] 游戏安装管理
-  - [x] 祈愿管理（UIGF v3.0，UIGF v4.2）
-  - [x] 背包物品获取，包括材料&武器&圣遗物（内置 Yae）
-  - [x] 留影叙佳期画片查看
-  - [x] 帖子收藏
-  - [x] 帖子评论查看&分享
-  - [x] 同人图/COS榜单查看
-  - [x] 七圣召唤卡牌图鉴
-
-- 登陆功能：
-
-  > 支持 扫码/验证码/Cookie 登陆，支持多账号管理
-  - [x] 首页组件：限时祈愿、近期活动、游戏签到、实时便笺
-  - [x] 养成计划与材料缺口统计
-  - [x] 原神战绩
-  - [x] 角色详情
-  - [x] 高难挑战与统计（深境螺旋/真境剧诗/幽境危战）
-  - [x] 祈愿数据获取（近一年）
-  - [x] 千星奇域颂愿数据获取（近一年）
-  - [x] 用户主页，支持发帖/回复
-  - [x] 一键完成米游币每日任务&游戏签到
-  - [x] 游戏兑换码兑换，支持一键兑换
-  - [x] 兑换中心，支持米游币兑换虚拟商品
-
-- Wiki 功能：
-  - [x] 角色图鉴（支持名称搜索）
-  - [x] 武器图鉴（支持名称搜索、等级属性预览）
-  - [x] 名片图鉴
-  - [x] 材料图鉴（支持分类筛选、排序和过滤）
-  - [x] 圣遗物套装图鉴
-  - [x] 食物和书籍数据查看
-
-- 应用功能：
-  - [x] 浅色/深色主题切换
-  - [x] 系统代理配置（支持商店版回环限制处理）
-  - [x] 数据备份、恢复与缓存管理
-  - [x] 隐藏 UID（仅界面、分享图与导出文件名；日志与数据文件不受影响）
-  - [x] 米游社 JSBridge
-  - [x] [终端命令行调用](#命令行执行实用脚本)
-  - [x] 支持胡桃云
-
-### 命令行执行实用脚本
-
-先完全退出 TeyvatGuide（包括托盘中的实例），再用 `us` 子命令启动应用。以下命令会为应用内所有账号执行实用脚本，执行结束后退出。
-
-```powershell
-.\TeyvatGuide.exe us --exit
+```sh
+shasum -a 256 -c SHA256SUMS
 ```
 
-在 Windows 任务计划程序中，将 `TeyvatGuide.exe` 的完整路径填入「程序或脚本」，将 `us --exit` 填入「添加参数」。
+## 亚服功能 · Asia features
 
-- `--uids`（`-u`）指定一个米游社 UID。指定多个账号时为每个 UID 重复写一次，例如 `us --uids 123456789 --uids 987654321 --exit`。省略 `--uids` 时执行所有账号。
-- `--exit`（`-e`）在脚本执行结束后退出应用。
-- `--skip`（`-s`）在触发极验时跳过验证，并将该次签到标记为失败。
+1. 从「国际服 · Asia」点击「HoYoLAB 网页登录」。完成登录后保持官网窗口开启，返回主窗口点「已登录，读取亚服角色」。支持本人 HoYoLAB Cookie 备用登录，无需国服 SToken。Use HoYoLAB web login, then confirm in the main window. Only Genshin Impact Asia accounts are supported.
+2. 同步实时便笺、战绩、角色和已装备的武器与圣遗物。高难挑战可按档期独立刷新。Sync daily notes, battle records, characters and equipped gear. Abyss, Theater and Stygian Onslaught support separate refreshes.
+3. 祈愿单独同步，支持官方记录链接和 UIGF 导入。养成计划按本地图鉴计算。Wish history and local build planning are available. Missing inventory is counted as zero.
 
-## 贡献者 / Contributors
+完整背包、旅行者在线养成、米游社脚本与社区等未适配亚服。部分第三方登录弹窗受限。高难战绩各期与跨重启登录仍需实机复核。HoYoLAB permissions, retention windows and API changes can limit results. Full inventory and mainland-only services are outside the Asia integration. Live challenge data and session restoration still need verification.
 
-[Contributors](https://github.com/BTMuli/TeyvatGuide/graphs/contributors)
+## 隐私与版权 · Privacy and rights
 
-## UI 参考 / UI Reference
+保持登录默认使用 macOS 钥匙串，取消勾选可仅使用内存。退出登录会删除已保存的亚服凭据，本地统计保留。不要公开 Cookie、祈愿链接、数据库或截图中的个人信息。Remembered credentials use macOS Keychain. Signing out removes the saved login and keeps local records. Never submit credentials or private data in issues.
 
-- ~~[Snap.Hutao](https://github.com/DGP-Studio/Snap.Hutao)~~
-- [Starward](https://github.com/Scighost/Starward)
-- [米游社](https://www.miyoushe.com/ys/)
-- [原神](https://yuanshen.com/)
+保留上游 [MIT 许可](LICENSE) 与 BTMuli 版权声明。游戏素材、商标和字体各自受权利人条款约束。参见[上游资源来源](docs/项目资源说明.md)和[第三方许可](notices/)。The MIT license covers the code. It does not grant rights to third-party game assets. This fork replaces the bundled Hanyi fonts with system fonts.
 
-## 相关文档 / Docs
-
-- Changelog: [CHANGELOG](docs/changelogs/CHANGELOG-v0.13.x.md)
-- 资源来源：[项目资源说明](docs/项目资源说明.md)
-- UIAF：[UIAF v1.1](docs/standards/UIAF.md)
-- UIGF：[UIGF v3.0](docs/standards/UIGF3.md)，[UIGF v4.2](docs/standards/UIGF.md)
-- [macOS 平台门禁属性导致应用无法打开应用的修复指引](docs/macos-gatekeeper/README.md)
-- [如何导入胡桃数据库](https://app.btmuli.ink/docs/TeyvatGuide/import-hutao-db.html)
-
-## 特定项目 / Special Project
-
-- [MuCli](https://github.com/BTMuli/MuCli)：基于 NodeJS 的命令行工具，用于生成项目文档。
-- [TGAssistant](https://github.com/BTMuli/TGAssistant)：Teyvat Guide 的资源获取、解析、处理仓库。
-- [WhiteTea](https://github.com/BTMuli/WhiteTea)：Github Bot，（半）自动化处理 Teyvat Guide 的 Issue 和 Pull Request。
-
-## 技术栈 / Tech Stack
-
-- [Tauri](https://github.com/tauri-apps/tauri)
-- [Vue3](https://github.com/vuejs/core)
-- [TypeScript](https://github.com/microsoft/TypeScript)
-- [Vite](https://github.com/vitejs/vite)
-- [Vuetify](https://github.com/vuetifyjs/vuetify)
-- [Pinia](https://github.com/vuejs/pinia)
-- [SQLite](https://www.sqlite.org/)
-- [Rust](https://www.rust-lang.org/)
-
-## 第三方组件 / Plugins
-
-- [Ajv](https://github.com/ajv-validator/ajv/)：用于校验UIAF&UIGF导入数据
-- [Artplayer](https://artplayer.org/)：用于米游社帖子视频播放解析
-- [Echarts](https://echarts.apache.org/zh/index.html)：用于祈愿概览图生成
-- [Html2Canvas](https://github.com/niklasvh/html2canvas)：用于分享图生成
-- [Sentry](https://github.com/getsentry/sentry)：用于收集应用崩溃信息
-- [Snap.HPatch](https://github.com/DGP-Studio/Snap.HPatch)：用于解析游戏资源
-
-## 协议 / License
-
-项目基于 [MIT](LICENSE) 协议开源。
-
-应用版本号遵循 [Semantic Versioning 2.0.0](https://semver.org/lang/zh-CN/) 规范。
-
-隐私政策：[Privacy](https://app.btmuli.ink/docs/TeyvatGuide/privacy.html)
-
-[![FOSSA Status](https://app.fossa.com/api/projects/git%2Bgithub.com%2FBTMuli%2FTeyvatGuide.svg?type=large)](https://app.fossa.com/projects/git%2Bgithub.com%2FBTMuli%2FTeyvatGuide?ref=badge_large)
-
-## 鸣谢 / Thanks
-
-本项目在开发过程中参考了诸多相关开源项目，特此鸣谢。
-
-- [UIGF Organization](https://github.com/UIGF-org)
-- ~~[Snap.Hutao](https://github.com/DGP-Studio/Snap.Hutao)~~
-- [Starward](https://github.com/Scighost/Starward)
-- [xunkong](https://github.com/xunkong/xunkong)
-- [gs-helper](https://github.com/vikiboss/gs-helper)
-- [paimon-moe](https://github.com/MadeBaruna/paimon-moe)
-- [Adachi-BOT](https://github.com/Arondight/Adachi-BOT)
-- [amos-data](https://github.com/yuehaiteam/amos-data)
-- [MihoyoBBSTools](https://github.com/Womsxd/MihoyoBBSTools)
-- [nonebot-plugin-mystool](https://github.com/Ljzd-PRO/nonebot-plugin-mystool)
-- [Yae](https://github.com/HolographicHat/Yae)
-- [MiyoQian](https://github.com/Marchen-orz/MiyoQian)
-- [genshin-travelers-tales](https://www.bilibili.com/toy/genshin-travelers-tales)
-
-[![Star History Chart](https://star-history.dera.page/svg?repos=BTMuli/TeyvatGuide&type=Timeline)](https://star-history.dera.page/#BTMuli/TeyvatGuide&Timeline)
+感谢 BTMuli、TGAssistant、UIGF、Tauri、Vue、Vuetify、Rust、SQLite、ECharts 和原项目贡献者。Thanks to the upstream contributors and the open-source projects that make this fork possible. See [release notes](RELEASE_NOTES.md).

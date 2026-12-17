@@ -322,6 +322,11 @@ async function loadChallenge(): Promise<void> {
 }
 
 async function refreshChallenge(): Promise<void> {
+  if (account.value.region === "os_asia") {
+    const { refreshActivity } = await import("@req/asiaChallenge.js");
+    await refreshActivity(uidCur.value, "challenge", loadChallenge);
+    return;
+  }
   const refreshData = await getRfAc(
     uidCur.value,
     account.value,

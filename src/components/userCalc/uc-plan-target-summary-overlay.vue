@@ -38,7 +38,7 @@
             {{ entry.type === "avatar" ? "角色" : "武器" }}养成目标
           </v-chip>
           <v-chip color="var(--tgc-od-blue)" size="x-small" variant="tonal">
-            {{ entry.calculationMode === "api" ? "接口计算" : "背包计算" }}
+            {{ entry.calculationMode === "api" ? "接口计算" : "本地计算" }}
           </v-chip>
           <v-chip
             v-if="entry.allowCrafting"
@@ -114,7 +114,9 @@
         <div>
           <v-icon size="18">mdi-package-variant-closed</v-icon>
           <h3>材料需求</h3>
-          <span class="ucpts-section-label">已按当前目标优先级分配背包库存</span>
+          <span class="ucpts-section-label">{{
+            bagMaterials.size ? "已按当前目标优先级分配背包库存" : "无背包数据，库存按 0 计算"
+          }}</span>
         </div>
         <v-chip :color="progressColor" size="small" variant="tonal">
           {{ materialStateLabel }}

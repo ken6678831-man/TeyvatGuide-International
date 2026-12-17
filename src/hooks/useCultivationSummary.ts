@@ -1,6 +1,6 @@
 /**
  * 养成计算页的材料汇总与结果推导。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  */
 
 import { inputMatchesEntry } from "@hooks/useCultivationPlan.js";
@@ -78,7 +78,7 @@ type CultivationSummaryDeps = {
 
 /**
  * 创建养成计算的材料汇总与结果推导。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  * @param deps - 共享状态依赖与跨域输出
  * @returns 汇总 computed 与保存/计算可用性
  */
@@ -331,7 +331,7 @@ export function useCultivationSummary(deps: CultivationSummaryDeps) {
     ReadonlyMap<number, TGApp.Sqlite.UserBag.MaterialTable>
   >(() => (useApiCalculation.value ? EMPTY_BAG_MATERIAL_DETAILS : bagMaterialDetails.value));
   const resultEmptyText = computed<string>(() => {
-    if (localWeaponDataIncomplete.value) return "本地材料数据不完整，可手动尝试接口计算";
+    if (localWeaponDataIncomplete.value) return "本地武器材料数据不完整，请更换武器或取消武器选择";
     if (!useApiCalculation.value) return "请选择角色或武器，并设置培养目标";
     if (apiCalculated.value) return "当前养成目标无需额外材料";
     return canApiCalculate.value

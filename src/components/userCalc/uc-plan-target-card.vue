@@ -59,7 +59,7 @@
       </div>
       <div class="ucptc-options">
         <v-chip color="var(--tgc-od-blue)" size="x-small" variant="tonal">
-          {{ entry.calculationMode === "api" ? "接口计算" : "背包计算" }}
+          {{ entry.calculationMode === "api" ? "接口计算" : "本地计算" }}
         </v-chip>
         <v-chip
           v-if="entry.allowCrafting"

@@ -1,9 +1,11 @@
 //! 主模块，用于启动应用
-//! @since Beta v0.13.2
+//! @since Beta v0.14.2
 
+mod asia;
 mod client;
 mod commands;
 mod game;
+mod hoyo_auth;
 #[cfg(target_os = "windows")]
 mod loopback;
 mod plugins;
@@ -43,8 +45,8 @@ use crate::travelers_tales::create_travelers_tales;
 use tauri::{Emitter, Manager, Window, WindowEvent, generate_context, generate_handler};
 
 // 子窗口 label 的数组
-pub const SUB_WINDOW_LABELS: [&str; 4] =
-  ["Sub_window", "Dev_JSON", "mhy_client", "travelers_tales"];
+pub const SUB_WINDOW_LABELS: [&str; 5] =
+  ["Sub_window", "Dev_JSON", "mhy_client", "travelers_tales", hoyo_auth::LOGIN_LABEL];
 
 /// 统一处理主窗口与子窗口的关闭请求。
 ///
@@ -77,7 +79,7 @@ fn window_event_handler(app: &Window, event: &WindowEvent) {
 
 /// 配置并启动 Tauri 应用。
 ///
-/// @since Beta v0.13.2
+/// @since Beta v0.14.2
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   #[cfg(target_os = "windows")]
@@ -121,6 +123,7 @@ pub fn run() {
     builder = builder.plugin(tauri_plugin_clipboard_manager::init());
   }
   builder
+    .manage(hoyo_auth::Session::default())
     .manage(GamePackageManager::new())
     .on_window_event(move |app, event| window_event_handler(app, event))
     .plugin(tauri_plugin_notification::init())
@@ -151,6 +154,12 @@ pub fn run() {
       Ok(())
     })
     .invoke_handler(generate_handler![
+      hoyo_auth::hoyo_open,
+      hoyo_auth::hoyo_login,
+      hoyo_auth::hoyo_status,
+      hoyo_auth::hoyo_logout,
+      asia::asia_data,
+      asia::asia_wishes,
       init_app,
       create_window,
       destroy_window,

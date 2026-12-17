@@ -1,6 +1,6 @@
 /**
  * 养成计算页的计划管理与目标刷新。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  */
 
 import showDialog from "@comp/func/dialog.js";
@@ -112,7 +112,7 @@ type CultivationPlanDeps = {
 
 /**
  * 创建养成计算的计划管理与目标刷新。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  * @param deps - 共享状态依赖与跨域输出
  * @returns 计划 computed 与计划管理、目标刷新入口
  */
@@ -559,7 +559,7 @@ export function useCultivationPlan(deps: CultivationPlanDeps) {
 
   /**
    * 刷新当前计划全部目标的数据。
-   * @since Beta v0.13.0
+   * @since Beta v0.14.2
    */
   async function refreshPlanEntries(): Promise<void> {
     const project = currentProject.value;
@@ -672,7 +672,7 @@ export function useCultivationPlan(deps: CultivationPlanDeps) {
       await showLoading.update("正在重新加载养成计划数据");
       planEntries.value = await TSCultivationPlan.getEntries(project.id);
       showSnackbar.success(
-        `已刷新 ${refreshedCount} 个目标${refreshedCount < planEntries.value.length ? "，其余目标缺少最新数据或对应 CK" : ""}`,
+        `已刷新 ${refreshedCount} 个目标${refreshedCount < planEntries.value.length ? "，其余目标缺少可用数据" : ""}`,
       );
     } catch (error) {
       planEntries.value = await TSCultivationPlan.getEntries(project.id);
@@ -877,7 +877,7 @@ function createWeaponRefreshInput(
 
 /**
  * 通过战绩接口刷新本地角色数据。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  * @param uid - 数据 UID
  * @param avatarEntries - 计划中的角色目标
  * @param refreshAccount - 可用的账号与 Cookie；为 null 时仅读本地缓存
@@ -890,7 +890,7 @@ async function refreshLocalAvatarData(
 ): Promise<LocalAvatarRefreshResult> {
   const targetIds = new Set(avatarEntries.map((entry) => entry.itemId));
   if (!refreshAccount) {
-    await showLoading.update("未找到可用 CK，读取本地角色数据");
+    await showLoading.update("正在读取本地角色数据");
     const cachedRoles = await TSUserAvatar.getAvatars(uid);
     return {
       roles: cachedRoles,

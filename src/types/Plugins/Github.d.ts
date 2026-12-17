@@ -1,13 +1,13 @@
 /**
  * Github API 类型
- * @since Beta v0.9.8
+ * @since Beta v0.14.2
  */
 
 declare namespace TGApp.Plugins.Github {
   /**
    * LatestReleaseResponse
    * @since Beta v0.9.8
-   * @see https://api.github.com/repos/BTMuli/TeyvatGuide/releases/latest
+   * @see https://api.github.com/repos/ken6678831-man/TeyvatGuide-International/releases/latest
    * @remarks 省略了不需要的子数据
    */
   type LastestReleaseResp = {

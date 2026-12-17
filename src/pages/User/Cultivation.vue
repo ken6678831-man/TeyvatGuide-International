@@ -5,6 +5,7 @@
       <div class="cultivation-title">
         <v-icon color="var(--tgc-od-orange)">mdi-calculator-variant-outline</v-icon>
         <span>养成计划</span>
+        <v-chip v-if="isAsia" size="small" variant="tonal">亚服 · 暂不支持旅行者</v-chip>
         <v-btn
           :disabled="isTargetEditor"
           prepend-icon="mdi-plus"
@@ -60,7 +61,11 @@
             />
             <span>{{ editorTargetName }}</span>
           </div>
+          <v-chip v-if="isAsia" size="small" variant="tonal">
+            本地计算 · {{ inventoryUpdatedLabel }}
+          </v-chip>
           <v-btn-toggle
+            v-else
             v-model="calculationMode"
             color="var(--tgc-od-orange)"
             density="compact"
@@ -139,7 +144,7 @@
             查看汇总
           </v-btn>
           <v-btn
-            v-if="isWindows"
+            v-if="isWindows && !isAsia"
             prepend-icon="mdi-bag-personal-outline"
             size="small"
             variant="tonal"
@@ -154,7 +159,7 @@
             variant="tonal"
             @click="refreshPlanEntries"
           >
-            刷新目标
+            {{ isAsia ? "按本地记录刷新" : "刷新目标" }}
           </v-btn>
           <v-btn
             color="var(--tgc-od-red)"
@@ -273,7 +278,9 @@
             :materials="displayResultMaterials"
             :missingKinds
             :conversionOptions
-            :show-crafting-options="!useApiCalculation && planContextReady"
+            :show-crafting-options="
+              !useApiCalculation && planContextReady && (!isAsia || bagMaterialDetails.size > 0)
+            "
             :uid="currentUid ?? 0"
             @apply-conversion="applyConversion"
             @reset-conversions="resetConversions"
@@ -308,11 +315,12 @@ import UcPlanTargetList from "@comp/userCalc/uc-plan-target-list.vue";
 import UcWeaponPanel from "@comp/userCalc/uc-weapon-panel.vue";
 import { useCultivationApiCalc } from "@hooks/useCultivationApiCalc.js";
 import { useCultivationCalculator } from "@hooks/useCultivationCalculator.js";
-import { useCultivationData } from "@hooks/useCultivationData.js";
+import { isAsiaCultivation, useCultivationData } from "@hooks/useCultivationData.js";
 import { useCultivationOptions } from "@hooks/useCultivationOptions.js";
 import { useCultivationPlan } from "@hooks/useCultivationPlan.js";
 import { useCultivationSummary } from "@hooks/useCultivationSummary.js";
 import useCultivationConversionStore from "@store/cultivationConversion.js";
+import useUserStore from "@store/user.js";
 import { platform } from "@tauri-apps/plugin-os";
 import { maskUidTail, uidItemTitle, uidItemValue } from "@utils/display/TGUid.js";
 import { getUidServerTimezone } from "@utils/game/cultivationPlan.js";
@@ -337,6 +345,8 @@ const apiCalculated = ref<boolean>(false);
 const calculationMode = ref<CalculationMode>(isWindows ? "bag" : "api");
 const viewTab = ref<CultivationViewTab>("targets");
 const currentUid = ref<number>();
+const user = useUserStore();
+const isAsia = computed<boolean>(() => isAsiaCultivation(currentUid.value, user.account));
 const currentProjectId = ref<string | null>(null);
 const selectedCharacterId = ref<number | null>(null);
 const selectedWeaponKey = ref<string | null>(null);
@@ -379,7 +389,7 @@ const hasBagDataSource = computed<boolean>(
   () => currentUid.value === undefined || bagSourceUids.value.has(currentUid.value),
 );
 const useApiCalculation = computed<boolean>(
-  () => !isWindows || !hasBagDataSource.value || calculationMode.value === "api",
+  () => !isAsia.value && (!isWindows || !hasBagDataSource.value || calculationMode.value === "api"),
 );
 const isTargetEditor = computed<boolean>(() => viewTab.value === "calculator");
 const editingPairedEntry = computed<TGApp.Sqlite.Cultivation.EntryWithItems | undefined>(() =>
@@ -420,6 +430,7 @@ const {
   restoreCharacterSelection,
   selectPreferredWeapon,
 } = useCultivationOptions({
+  isAsia,
   roles,
   weapons,
   apiAvatars,
@@ -575,7 +586,7 @@ const {
 
 // 汇总域
 const {
-  inventoryUpdatedLabel,
+  inventoryUpdatedLabel: sourceUpdatedLabel,
   canApiCalculate,
   canSaveToPlan,
   planInventory,
@@ -614,6 +625,12 @@ const {
   selectedApiAvatar,
   selectedWeapon,
 });
+
+const inventoryUpdatedLabel = computed<string>(() =>
+  isAsia.value && bagMaterialDetails.value.size === 0
+    ? "背包未同步，库存按 0 计算"
+    : sourceUpdatedLabel.value,
+);
 
 // 计划域
 const {

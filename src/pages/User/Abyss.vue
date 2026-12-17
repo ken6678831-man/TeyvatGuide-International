@@ -272,6 +272,11 @@ async function loadAbyss(): Promise<void> {
 }
 
 async function refreshAbyss(): Promise<void> {
+  if (account.value.region === "os_asia") {
+    const { refreshActivity } = await import("@req/asiaChallenge.js");
+    await refreshActivity(uidCur.value, "abyss", loadAbyss);
+    return;
+  }
   const refreshData = await getRfAc(
     uidCur.value,
     account.value,

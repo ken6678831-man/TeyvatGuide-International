@@ -1,6 +1,6 @@
 /**
  * 全局样式文件
- * @since Beta v0.11.3
+ * @since Beta v0.14.2
  */
 
 @use "fonts/index";
@@ -10,8 +10,8 @@
 
 :root {
   /* font */
-  --font-text: "JetBrians mono", "Genshin-Light", sans-serif;
-  --font-title: "JetBrians mono Bold", "Genshin", serif;
+  --font-text: "JetBrians mono", "PingFang SC", sans-serif;
+  --font-title: "JetBrians mono Bold", "PingFang SC", sans-serif;
 
   /* color white */
   --tgc-white-1: #ffffffff; /* normal white */

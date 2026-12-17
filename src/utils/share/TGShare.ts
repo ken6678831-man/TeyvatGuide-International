@@ -1,6 +1,6 @@
 /**
  * 生成分享截图并保存到本地
- * @since Beta v0.13.2
+ * @since Beta v0.14.2
  */
 
 import showSnackbar from "@comp/func/snackbar.js";
@@ -35,10 +35,8 @@ import {
 } from "./backdropBlur.js";
 import ShareBackdropWorker from "./backdropWorker?worker";
 
-import fontGenshinLightUrl from "@/assets/fonts/HYWenHei-55W.ttf?url";
 import fontJetbrainsBoldUrl from "@/assets/fonts/JetBrainsMono-Bold.ttf?url";
 import fontJetbrainsUrl from "@/assets/fonts/JetBrainsMono-Regular.ttf?url";
-import fontGenshinUrl from "@/assets/fonts/zh-cn.ttf?url";
 
 /**
  * 保存图片-canvas
@@ -205,8 +203,6 @@ type ShareFontSpec = {
 
 /** 分享图需要显式嵌入的字体（与 assets/fonts、--font-text/--font-title 对齐） */
 const SHARE_FONT_SPECS: ReadonlyArray<ShareFontSpec> = [
-  { family: "Genshin", url: fontGenshinUrl, format: "truetype" },
-  { family: "Genshin-Light", url: fontGenshinLightUrl, format: "truetype" },
   { family: "JetBrians mono", url: fontJetbrainsUrl, format: "truetype" },
   { family: "JetBrians mono Bold", url: fontJetbrainsBoldUrl, format: "truetype" },
   { family: MDI_FONT_FAMILY, url: mdiWoff2Url, format: "woff2" },

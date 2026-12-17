@@ -1,6 +1,6 @@
 /**
  * 养成计算页的数据加载与 UID/计算模式编排。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  */
 
 import showSnackbar from "@comp/func/snackbar.js";
@@ -24,6 +24,24 @@ import { nextTick, ref, watch } from "vue";
 import type { ComputedRef, Ref } from "vue";
 
 type CalculationMode = TGApp.Sqlite.Cultivation.CalculationMode;
+
+/**
+ * 根据已选国际服账号或离线亚服 UID 选择本地养成计算。
+ * @since Beta v0.14.2
+ * @param uid - 计划使用的游戏 UID
+ * @param account - 当前选中账号
+ * @returns 是否禁止依赖米游社的计算与刷新
+ */
+export function isAsiaCultivation(
+  uid: number | undefined,
+  account: TGApp.Sqlite.Account.Game,
+): boolean {
+  if (uid === undefined || uid <= 0) return false;
+  return (
+    (account.gameBiz === "hk4e_global" && account.gameUid === String(uid)) ||
+    /^(?:8|18)\d{8}$/.test(String(uid))
+  );
+}
 
 /** 数据域依赖的共享状态与跨域回调。 */
 type CultivationDataDeps = {
@@ -92,7 +110,7 @@ type CultivationDataDeps = {
 
 /**
  * 创建养成计算的数据加载与 UID/计算模式编排。
- * @since Beta v0.13.0
+ * @since Beta v0.14.2
  * @param deps - 共享状态依赖与跨域回调
  * @returns 数据加载入口与跨域复用的请求/存储函数
  */
@@ -165,14 +183,15 @@ export function useCultivationData(deps: CultivationDataDeps) {
   );
 
   /**
-   * 确保当前 UID 在无背包存档时回退到接口计算。
-   * @since Beta v0.13.0
+   * 亚服使用角色快照和本地图鉴，其余账号在无背包存档时使用接口。
+   * @since Beta v0.14.2
    * @param uid - 数据 UID
    */
   function ensureCalculationMode(uid: number): void {
-    if (!isWindows || bagSourceUids.value.has(uid) || calculationMode.value === "api") return;
+    const localOnly = isAsiaCultivation(uid, account.value);
+    if (!localOnly && isWindows && bagSourceUids.value.has(uid)) return;
     settingCalculationMode = true;
-    calculationMode.value = "api";
+    calculationMode.value = localOnly ? "bag" : "api";
     settingCalculationMode = false;
   }
 
@@ -319,7 +338,7 @@ export function useCultivationData(deps: CultivationDataDeps) {
 
   /**
    * 解析 UID 对应的可用账号与刷新用 Cookie。
-   * @since Beta v0.13.0
+   * @since Beta v0.14.2
    * @param uid - 数据 UID
    * @param logPrefix - 日志前缀
    * @returns 可用的账号与 Cookie；未找到时为 null
@@ -328,6 +347,7 @@ export function useCultivationData(deps: CultivationDataDeps) {
     uid: number,
     logPrefix: string,
   ): Promise<TGApp.App.Account.RfAc | null> {
+    if (isAsiaCultivation(uid, account.value)) return null;
     const refreshAccount = await getRfAc(String(uid), account.value, cookie.value, logPrefix);
     if (!refreshAccount) return null;
     if (Number(refreshAccount.account.gameUid) !== uid) {
@@ -482,10 +502,11 @@ export function useCultivationData(deps: CultivationDataDeps) {
 
   /**
    * 编辑已保存目标时切换计算模式并重载数据。
-   * @since Beta v0.13.0
+   * @since Beta v0.14.2
    * @param mode - 目标计算模式
    */
   async function switchEditingCalculationMode(mode: CalculationMode): Promise<void> {
+    if (isAsiaCultivation(currentUid.value, account.value)) mode = "bag";
     if (calculationMode.value !== mode) {
       settingCalculationMode = true;
       calculationMode.value = mode;

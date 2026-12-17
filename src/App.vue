@@ -26,9 +26,6 @@ import showLoading from "@comp/func/loading.js";
 import showSnackbar from "@comp/func/snackbar.js";
 import gameEnum from "@enum/game.js";
 import OtherApi from "@req/otherReq.js";
-import type { FeedbackInternalOptions, Integration } from "@sentry/core";
-import * as Sentry from "@sentry/vue";
-import { commands } from "@skipperndt/plugin-machine-uid";
 import TGSqlite from "@Sql/index.js";
 import TSUserAccount from "@Sqlm/userAccount.js";
 import TSUserAchi from "@Sqlm/userAchi.js";
@@ -67,7 +64,6 @@ const {
   buildTime,
   autoUpdateDatabase,
   closeToTray,
-  showFeedback,
   useProxy,
 } = storeToRefs(appStore);
 const userStore = useUserStore();
@@ -104,7 +100,7 @@ onMounted(async () => {
   }
   if (isMain.value) {
     await core.invoke("game_http_proxy_configure", { useSystemProxy: useProxy.value });
-    const title = "Teyvat Guide v" + (await app.getVersion()) + " Beta";
+    const title = "TG International v" + (await app.getVersion()) + " Beta";
     await win.setTitle(title);
     await listenOnInit();
     dpListener = await event.listen<string>("active_deep_link", handleDpListen);
@@ -127,9 +123,6 @@ onMounted(async () => {
       await win.center();
     }
     await win.show();
-  }
-  if (showFeedback.value) {
-    Sentry.addIntegration(getSentryFeedback());
   }
 });
 
@@ -204,39 +197,6 @@ async function handleTrayLaunch(): Promise<void> {
   }
 }
 
-function getSentryFeedback(): Integration {
-  return Sentry.feedbackAsyncIntegration(<FeedbackInternalOptions>{
-    // 🌗 主题与注入行为
-    colorScheme: "system",
-    autoInject: true,
-    triggerLabel: "",
-
-    // 📝 表单标题与按钮文案
-    formTitle: "问题反馈",
-    cancelButtonLabel: "取消",
-    submitButtonLabel: "提交反馈",
-    successMessageText: "感谢您的反馈，我们将尽快处理。",
-
-    // 🧑 用户信息字段
-    nameLabel: "反馈人",
-    namePlaceholder: "请输入您的姓名或昵称",
-    emailLabel: "电子邮箱",
-    emailPlaceholder: "请输入您的邮箱地址，以便我们与您联系",
-
-    // 🐛 问题描述字段
-    messageLabel: "问题描述",
-    messagePlaceholder: "请详细描述您遇到的问题及复现步骤",
-    isRequiredLabel: "（必填）",
-
-    // 📸 截图工具相关
-    addScreenshotButtonLabel: "添加当前页面截图",
-    removeScreenshotButtonLabel: "移除截图",
-    highlightToolText: "标记重点区域",
-    removeHighlightText: "移除标记",
-    hideToolText: "遮挡敏感信息",
-  });
-}
-
 /**
  * 自定义URL协议监听处理
  * @param {Event<string>} event - 事件
@@ -250,10 +210,8 @@ async function handleDpListen(event: Event<string>): Promise<void> {
   const payload = await parseDeepLink(event.payload);
   if (payload === false) {
     showSnackbar.error("无效的 deep link！", 3000);
-    await TGLogger.Error(`[App][getDeepLink] 无效的 deep link！ ${JSON.stringify(event.payload)}`);
     return;
   }
-  await TGLogger.Info(`[App][getDeepLink] ${event.payload}`);
   await handleDeepLink(payload);
 }
 
@@ -451,10 +409,9 @@ async function handleResizeListen(event: Event<string>): Promise<void> {
 async function listenOnInit(): Promise<void> {
   console.info("[App][listenOnInit] 监听初始化事件！");
   await event.listen<void>("initApp", async () => {
-    await setSentryUser();
     await checkAppLoad();
     await migrateLegacyGameInstallation(gameDir.value);
-    await checkDeviceFp();
+    if (isLogin.value) await checkDeviceFp();
     try {
       await checkUserLoad();
     } catch (error) {
@@ -469,11 +426,6 @@ async function listenOnInit(): Promise<void> {
       console.error(e);
     }
   });
-}
-
-async function setSentryUser(): Promise<void> {
-  const deviceRes = await commands.getMachineUid();
-  if (deviceRes.status === "ok") Sentry.setUser({ id: deviceRes.data.id! });
 }
 
 async function checkAppLoad(): Promise<void> {
@@ -552,7 +504,7 @@ async function checkUserLoad(): Promise<void> {
 async function parseDeepLink(payload: string | Array<string>): Promise<string | false> {
   try {
     if (typeof payload === "string") return payload;
-    if (payload.length < 2) return "teyvatguide://";
+    if (payload.length < 2) return "tg-international://";
     return payload[1];
   } catch (e) {
     if (e instanceof Error) {
@@ -563,10 +515,10 @@ async function parseDeepLink(payload: string | Array<string>): Promise<string | 
 }
 
 async function handleDeepLink(payload: string): Promise<void> {
-  if (payload === "" || payload === "teyvatguide://") return;
+  if (payload === "" || payload === "tg-international://") return;
   if (
-    payload.startsWith("teyvatguide://import_uigf") ||
-    payload.startsWith("teyvatguide://import_uiaf")
+    payload.startsWith("tg-international://import_uigf") ||
+    payload.startsWith("tg-international://import_uiaf")
   ) {
     await toUIAF(payload);
     return;
@@ -630,7 +582,6 @@ async function checkUpdate(): Promise<void> {
   }
 
   if (runSilently) return;
-  showFeedback.value = true;
   showSnackbar.success("数据库已更新！", 3000);
   await openUrl("https://app.btmuli.ink/docs/TeyvatGuide/changelogs.html");
 }
@@ -658,7 +609,6 @@ async function handleWindowClose(): Promise<void> {
 // 处理命令行参数
 async function handleCommands(cmds: CliMatches): Promise<void> {
   if (cmds.subcommand === null) return;
-  Sentry.logger.info(`捕获到启动参数:${JSON.stringify(cmds)}`);
   // 用户脚本
   if (cmds.subcommand.name === "us") {
     const usMatch = cmds.subcommand.matches;

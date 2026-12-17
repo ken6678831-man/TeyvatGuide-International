@@ -107,11 +107,13 @@ import TurOverviewSub from "./tur-overview-sub.vue";
 const { modelValue } = defineProps<{ modelValue: TGApp.Game.Record.Stats }>();
 
 function getCombatRoleText(stats: TGApp.Game.Record.Stats): string {
+  if (!stats.role_combat) return "暂无数据";
   return stats.role_combat.is_unlock ? `第 ${stats.role_combat.max_round_id} 幕` : "未解锁";
 }
 
 function getHardChallengeText(stats: TGApp.Game.Record.Stats): string {
   const challenge = stats.hard_challenge;
+  if (!challenge) return "暂无数据";
   if (!challenge.is_unlock) return "未解锁";
   if (challenge.difficulty === gameEnum.challenge.diff.NONE) return challenge.name;
   return `${challenge.name}-${gameEnum.challenge.diffDesc(challenge.difficulty)}`;

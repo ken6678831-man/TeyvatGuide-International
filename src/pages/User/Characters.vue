@@ -967,6 +967,20 @@ async function loadRole(): Promise<void> {
 }
 
 async function refresh(): Promise<void> {
+  if (account.value.region === "os_asia") {
+    if (loadData.value) return;
+    loadData.value = true;
+    try {
+      const { refreshAsia } = await import("@req/asia.js");
+      await refreshAsia(uidCur.value ?? "", "characters");
+      await loadRole();
+    } catch (error) {
+      showSnackbar.error(error instanceof Error ? error.message : "请前往亚服首页同步", 4000);
+    } finally {
+      loadData.value = false;
+    }
+    return;
+  }
   const refreshData = await getRfAc(uidCur.value, account.value, cookie.value, "Character.refresh");
   if (!refreshData) return;
   const { account: rfAccount, cookie: rfCk } = refreshData;
