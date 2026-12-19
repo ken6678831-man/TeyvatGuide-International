@@ -1,47 +1,24 @@
-name: 新功能
-description: 提交新功能请求
-title: "[Feat] "
-labels:
-  - 新特性
+name: "功能建议 · Feature request"
+description: "建议改善亚服使用体验 · Suggest an Asia feature"
 body:
   - type: markdown
     attributes:
       value: |
-        在此填写新功能的详细信息，包括但不限于：
-        - 新功能名称
-        - 新功能描述
-        - 当前使用版本
+        本页公开。漏洞请按 [SECURITY.md](https://github.com/ken6678831-man/TeyvatGuide-International/blob/international/SECURITY.md) 私下报告。
+        Never include credentials, UID, wish URLs, logs or personal screenshots.
+  - type: textarea
+    attributes:
+      label: "使用场景与困难 · What problem do you face?"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: "希望实现的效果 · Desired behavior"
+    validations:
+      required: true
   - type: checkboxes
     attributes:
-      label: Issue Check
+      label: 隐私检查 · Privacy
       options:
-        - label: 我确认查找过相关的 Issue
-          required: false
-        - label: 我确认这个问题是影响使用的
-          required: false
-        - label: 我阅读过[提问的艺术](https://github.com/betaseeker/How-To-Ask-Questions)
-          required: false
-  - type: input
-    id: version
-    attributes:
-      label: 当前使用版本
-      description: 请填写当前使用版本
-      placeholder: 如 Beta v0.9.1，**如果是微软应用商店下载的请注明**
-    validations:
-      required: true
-  - type: textarea
-    id: description
-    attributes:
-      label: 新功能描述
-      description: 请详细描述新功能的内容
-      placeholder: 请详细描述新功能的内容
-    validations:
-      required: true
-  - type: textarea
-    id: additional
-    attributes:
-      label: 其他信息
-      description: 请填写其他信息
-      placeholder: 请填写其他信息
-    validations:
-      required: false
+        - label: 我已移除 Cookie、令牌、UID、祈愿链接、原始日志及个人截图。I removed all private data.
+          required: true

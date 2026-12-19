@@ -1,32 +1,47 @@
 # TeyvatGuide-International
 
-An unofficial fork of TeyvatGuide for Genshin Impact players on the Asia server, currently available exclusively for macOS.
+[English](README.en.md) · [下载 macOS 版](https://github.com/ken6678831-man/TeyvatGuide-International/releases/latest) · [功能对照](docs/asia.md) · [更新记录](CHANGELOG.md)
 
-基于 [BTMuli/TeyvatGuide v0.14.1](https://github.com/BTMuli/TeyvatGuide/tree/v0.14.1) 的非官方分支，保留中文界面与本地统计。与原作者、米哈游及 HoYoverse 无官方隶属关系。开发和测试使用了 OpenAI Codex 辅助。
+面向《原神》国际服 **亚洲服务器（Asia）** 的中文桌面工具。可在同一页查看树脂、委托和探索进度，也可以整理角色装备、统计祈愿、规划养成。
 
-## 安装与使用 · Install
+这是基于 [BTMuli 的 TeyvatGuide v0.14.1](https://github.com/BTMuli/TeyvatGuide/tree/v0.14.1) 的非官方 Fork，与原作者、米哈游和 HoYoverse 均无官方隶属关系。仅提供 **macOS Apple Silicon（arm64）** 版本。首发版在 macOS 27.3 测试，其他系统版本未验证，不提供 Intel、Windows 或 Linux 安装包。
 
-- **Apple Silicon · arm64**。在 macOS 27.3 上测试，未验证 Intel 或其他系统版本。Tested on macOS 27.3 only. The interface is in Chinese.
-- 在[本仓库发布页](https://github.com/ken6678831-man/TeyvatGuide-International/releases)选择同一版本的 DMG 和校验文件。如尚无发布，请等待正式版本。下载后在文件所在目录运行下方命令，校验失败时停止安装。Download both files from the same release and verify the checksum before opening.
-- 打开 DMG，将 **TG International** 拖入「应用程序」。可与原版并存。Drag the app to Applications. It has a separate bundle ID and data directory.
-- 本版使用本地临时签名，未经 Apple Developer ID 签名或公证。仅在确认来源可信且校验通过后，如果首次打开提示开发者无法验证，可按 [Apple 指引](https://support.apple.com/en-us/102445) 在「系统设置 → 隐私与安全性」中为该应用选择「仍要打开」。如果系统提示恶意软件、应用损坏或文件被篡改，请停止。Do not disable Gatekeeper. For this ad-hoc signed, unnotarized build, use Apple's app-specific **Open Anyway** only if you trust the source and have verified the file.
+![亚服概览，使用模拟角色与便笺数据](docs/images/overview.png)
+
+*首发版亚服页面独立渲染截图，使用虚构数据，字体和窗口布局可能与应用略有差异。*
+
+## 安装
+
+1. 从[同一个 Release](https://github.com/ken6678831-man/TeyvatGuide-International/releases/latest) 下载 arm64 DMG 和 `SHA256SUMS`。在两份文件所在目录运行下方命令，确认对应 DMG 显示 `OK`。校验失败时停止安装。
+2. 打开 DMG，把 **TG International** 拖入「应用程序」。它与原版使用不同的应用标识和数据目录，可并存。
+3. 首发版采用 ad-hoc 临时签名，未经 Apple Developer ID 签名或公证。首次尝试打开后，若仅提示无法验证开发者，确认来源可信且校验通过后，可按 [Apple 指引](https://support.apple.com/zh-cn/102445) 在「系统设置 → 隐私与安全性」中为此应用选择「仍要打开」。如提示恶意软件、损坏或篡改，请停止。无需关闭 Gatekeeper。
 
 ```sh
 shasum -a 256 -c SHA256SUMS
 ```
 
-## 亚服功能 · Asia features
+## 第一次使用
 
-1. 从「国际服 · Asia」点击「HoYoLAB 网页登录」。完成登录后保持官网窗口开启，返回主窗口点「已登录，读取亚服角色」。支持本人 HoYoLAB Cookie 备用登录，无需国服 SToken。Use HoYoLAB web login, then confirm in the main window. Only Genshin Impact Asia accounts are supported.
-2. 同步实时便笺、战绩、角色和已装备的武器与圣遗物。高难挑战可按档期独立刷新。Sync daily notes, battle records, characters and equipped gear. Abyss, Theater and Stygian Onslaught support separate refreshes.
-3. 祈愿单独同步，支持官方记录链接和 UIGF 导入。养成计划按本地图鉴计算。Wish history and local build planning are available. Missing inventory is counted as zero.
+1. 打开「国际服 · Asia」，选择「HoYoLAB 网页登录」。在新窗口完成登录，保持窗口打开，返回主窗口点「已登录，读取亚服角色」。如有多个亚服角色，先选对角色。备用入口只接受本人的 HoYoLAB Cookie，无需国服 SToken。
+2. 点击「同步亚服数据」获取便笺、战绩、角色装备和高难战绩。便笺需在 HoYoLAB 开启。单项失败时可单独刷新，无需重新同步全部数据。
+3. **祈愿需单独同步**。点击祈愿记录卡片的「同步」。自动授权失败时，使用游戏内官方祈愿记录链接，或进入「祈愿统计与导入」导入 UIGF。
+4. 在「角色与装备」进入「养成计划」。只同步已装备物品，缺少库存时按零计算。退出登录后仍可查看已存的本地记录。
 
-完整背包、旅行者在线养成、米游社脚本与社区等未适配亚服。部分第三方登录弹窗受限。高难战绩各期与跨重启登录仍需实机复核。HoYoLAB permissions, retention windows and API changes can limit results. Full inventory and mainland-only services are outside the Asia integration. Live challenge data and session restoration still need verification.
+<details>
+<summary>查看登录页面（无账号数据）</summary>
 
-## 隐私与版权 · Privacy and rights
+![亚服登录入口和钥匙串选项](docs/images/login.png)
 
-保持登录默认使用 macOS 钥匙串，取消勾选可仅使用内存。退出登录会删除已保存的亚服凭据，本地统计保留。不要公开 Cookie、祈愿链接、数据库或截图中的个人信息。Remembered credentials use macOS Keychain. Signing out removes the saved login and keeps local records. Never submit credentials or private data in issues.
+</details>
 
-保留上游 [MIT 许可](LICENSE) 与 BTMuli 版权声明。游戏素材、商标和字体各自受权利人条款约束。参见[上游资源来源](docs/项目资源说明.md)和[第三方许可](notices/)。The MIT license covers the code. It does not grant rights to third-party game assets. This fork replaces the bundled Hanyi fonts with system fonts.
+## 使用前须知
 
-感谢 BTMuli、TGAssistant、UIGF、Tauri、Vue、Vuetify、Rust、SQLite、ECharts 和原项目贡献者。Thanks to the upstream contributors and the open-source projects that make this fork possible. See [release notes](RELEASE_NOTES.md).
+- 默认勾选「保持登录」，使用 macOS 钥匙串。取消勾选可仅在本次运行中使用凭据。退出登录会删除保存的亚服凭据，**本机统计仍会保留**。请勿在公开反馈中附上 Cookie、祈愿链接或个人数据。
+- 高难战绩部分档期可能缺失，重启后可能需要重新登录，新角色与武器图标可能不全。首发版不含 HoYoLAB 签到。详见[功能差异与故障处理](docs/asia.md)。
+- 请从本仓库 Releases 手动更新。查看[源码构建与贡献指南](CONTRIBUTING.md)或[安全反馈方式](SECURITY.md)。
+
+## 授权与致谢
+
+代码沿用 [MIT 许可](LICENSE)，保留 BTMuli 版权声明。游戏素材、名称、商标、字体各自受权利人条款约束，代码许可不授予这些素材的再分发权。见[上游资源来源](docs/项目资源说明.md)和[第三方许可](notices/)。
+
+感谢 BTMuli 和上游贡献者，以及 TGAssistant、UIGF、Tauri、Vue、Vuetify、Rust、SQLite、ECharts、JetBrains Mono、Material Design Icons 和 security-framework。国际服适配开发、测试及文档使用了 OpenAI Codex 辅助。

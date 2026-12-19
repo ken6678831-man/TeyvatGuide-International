@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全问题 · Security
+    url: https://github.com/ken6678831-man/TeyvatGuide-International/blob/international/SECURITY.md
+    about: 请私下报告漏洞。Report vulnerabilities privately.

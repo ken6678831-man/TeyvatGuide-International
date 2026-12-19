@@ -1,51 +1,15 @@
----
-Author: 目棃
-Description: CHANGELOG
-Date: 2026-11-20
-Update: 2026-11-25
----
+# 更新记录 · Changelog
 
-> 本文档 [`Frontmatter`](https://github.com/BTMuli/MuCli#Frontmatter) 由 [MuCli](https://github.com/BTMuli/Mucli) 自动生成于 `2026-11-20 22:51:48`
->
-> 更新于 `2026-11-25 12:43:08`
+国际服单独编号。上游版本见 [TeyvatGuide v0.14.1 原始记录](docs/changelogs/upstream-0.14.1.md)。
 
-## [0.14.1](https://github.com/BTMuli/TeyvatGuide/releases/v0.14.1) (2026-11-25)
+## [intl-v0.1.0](https://github.com/ken6678831-man/TeyvatGuide-International/releases/tag/intl-v0.1.0) · 2026-12-17
 
-- 🍱 补充遗漏contentId
-- ✨ 添加帖子瀑布流布局并统一布局状态
-- ✨ 支持清除米游社子窗口当前网页的 Cookie
-- ✨ 添加七圣召唤战绩收藏与卡牌图鉴
-- 🐛 修复 Yae 背包导入混入试用角色的问题 [`#266`](https://github.com/BTMuli/TeyvatGuide/issues/266)
-- 🐛 修复米游社桥接回调与多账号网页会话
-- ♻️ 完善v2凭据使用，统一ck选取逻辑
-- 🚸 优化分区跳转时的版块处理逻辑
-- 🚸 调整侧栏用户主页跳转页面
-- 💄 完善榜单卡片分享图与封面原图处理
-- 💄 优化首页近期活动（用户源）分享图高度计算逻辑
-- 💄 统一浮层底部操作按钮样式与布局
-- 💄 调整部分侧栏子菜单布局
+基于 BTMuli/TeyvatGuide v0.14.1（`1b1da1d`）的首个国际服版本，发布提交 `8c699996`。
 
-## [0.14.0](https://github.com/BTMuli/TeyvatGuide/releases/v0.14.0) (2026-11-20)
+- 新增亚服首页、HoYoLAB 网页与 Cookie 登录、多角色切换及可选钥匙串存储。
+- 接入实时便笺、战绩探索、角色装备和分项高难战绩同步。祈愿单独同步，保留 UIGF 导入与统计。
+- 养成计划使用本地快照和图鉴。更新部分角色、武器、材料图标和卡池数据。
+- 独立应用标识与数据目录，更新查询指向个人 Fork。关闭自定义日志输出并移除前端 Sentry 上报。
+- 仅发布 macOS arm64 临时签名 DMG，未经公证。高难档期、跨重启登录和缺图问题见[已知限制](docs/asia.md)。
 
-- 👽️ 采用v2凭据，修复登录/请求异常，**请重新登录账号**
-- ✨ 接入榜单，新增榜单页面，支持浏览支持分区/版块的日榜/周榜/月榜
-- ✨ 记忆米游社浏览选择并衔接侧栏入口
-- ✨ 完善图文贴编辑，新增表情组件，支持插入非收藏的默认表情
-- ✨ 完善帖子发布，支持选择合集
-- ✨ 支持用户帖子搜索排序，热度/时间排序，默认热度排序
-- ✨ 完善社区卡片图片预览与分享
-- ✨ 添加通知分类徽标与卡片分享
-- 🍱 补充遗漏的 6.7 版本卡池数据 [`#264`](https://github.com/BTMuli/TeyvatGuide/issues/264)
-- 🐛 修复首页素材日历详情浮窗分享图高度渲染异常
-- 🐛 修复多个分享图中的文字换行与裁切异常
-- 🐛 修复公告详情表格渲染样式异常
-- 🐛 修复背包材料同秒记录冲突，采用最新数据覆盖
-- 🐛 修复草稿话题详情缺失与搜索清空报错
-- 🐛 修复草稿发布后残留云端草稿
-- 🐛 防止回车误触发布并调整发布操作按钮
-- 🚸 增加自动更新数据库配置 [`#265`](https://github.com/BTMuli/TeyvatGuide/issues/265)
-- 🧪 mac上采用clipboard插件，修复无法将图像复制到剪贴板
-- 💄 将社区主页的浏览历史移到首位
-- 💄 抽奖详情浮窗采用top-overlay
-- 💄 优化深境螺旋统计数据浮窗UI
-- 💄 优化深境螺旋详情分享效果
+First Asia release for Apple Silicon Macs. Includes HoYoLAB login, optional Keychain storage, Daily Notes, battle and challenge records, equipped gear, separate wish sync and local planning. See [installation and limitations](README.en.md).
