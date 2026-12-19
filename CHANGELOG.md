@@ -2,6 +2,14 @@
 
 国际服单独编号。上游版本见 [TeyvatGuide v0.14.1 原始记录](docs/changelogs/upstream-0.14.1.md)。
 
+## 0.2.0
+
+- 亚服首页新增 HoYoLAB 一键签到与可选启动签到，默认关闭自动签到。
+- 侧栏社区入口改为通过默认浏览器打开 HoYoLAB。国服账号入口独立保留。
+- 移除胡桃云登录、云同步、云端统计和专用 JSON 导入。保留本地记录与 UIGF 导入。
+
+Adds manual and opt-in startup check-in, links to HoYoLAB and removes HuTao Cloud integration.
+
 ## [intl-v0.1.0](https://github.com/ken6678831-man/TeyvatGuide-International/releases/tag/intl-v0.1.0) · 2026-12-17
 
 基于 BTMuli/TeyvatGuide v0.14.1（`1b1da1d`）的首个国际服版本，发布提交 `8c699996`。

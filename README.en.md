@@ -14,7 +14,7 @@ Based on [BTMuli’s TeyvatGuide v0.14.1](https://github.com/BTMuli/TeyvatGuide/
 
 1. Download the arm64 DMG and `SHA256SUMS` from the [same release](https://github.com/ken6678831-man/TeyvatGuide-International/releases/latest). Run the command below in their directory. Continue only if the DMG reports `OK`.
 2. Open the DMG and drag **TG International** to Applications. It has its own bundle ID and data directory and can coexist with TeyvatGuide.
-3. The first build is ad-hoc signed, without Developer ID signing or Apple notarization. If macOS cannot verify the developer after you try to open it, follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **System Settings → Privacy & Security → Open Anyway** only if you trust the source and verified the file. Stop on malware, damage or tampering warnings. Keep Gatekeeper enabled. Use this fork’s Releases for manual updates.
+3. The app is ad-hoc signed, without Developer ID signing or Apple notarization. If macOS cannot verify the developer after you try to open it, follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **System Settings → Privacy & Security → Open Anyway** only if you trust the source and verified the file. Stop on malware, damage or tampering warnings. Keep Gatekeeper enabled. Use this fork’s Releases for manual updates.
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -28,7 +28,15 @@ shasum -a 256 -c SHA256SUMS
 - **祈愿记录 → 同步** fetches wishes separately. If authorization fails, use an official in-game wish history URL or import a UIGF file via **祈愿统计与导入**.
 - **养成计划** uses local character snapshots and reference data. Missing inventory counts as zero. Full inventory, Traveler planning and mainland community features are outside Asia support.
 
-Challenge seasons may be incomplete, new item icons may be missing and sessions may expire across restarts. Some third-party login pop-ups may fail. Version 0.1.0 does not include HoYoLAB check-in. See the [detailed comparison in Chinese](docs/asia.md), [build and contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md). Never post credentials, wish URLs or account data.
+## HoYoLAB check-in since 0.2.0
+
+Choose **一键签到** on the Asia dashboard. The app checks today’s status first, skips an existing check-in and queries the result after submitting. Complete any required verification on HoYoLAB.
+
+**启动时自动签到** is off by default and saved per selected profile. With remembered login enabled, the app tries once when the Asia dashboard restores that profile at startup. If login expires, sign in again and check in manually. There is no background schedule.
+
+The sidebar’s HoYoLAB shortcut opens the [official website](https://www.hoyolab.com/) in your browser. Mainland services retain separate authentication. Version 0.2.0 removes HuTao Cloud accounts, transfers, cloud statistics and its dedicated JSON importer. Local statistics and UIGF import remain available.
+
+Challenge seasons may be incomplete, new item icons may be missing and sessions may expire across restarts. Some third-party login pop-ups may fail. See the [detailed comparison in Chinese](docs/asia.md), [build and contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md). Never post credentials, wish URLs or account data.
 
 ## Credits
 

@@ -1,10 +1,19 @@
-# TG International 0.1.0 · macOS arm64
+# TG International 0.2.0 · macOS arm64
 
-首次国际服发布版，基于 TeyvatGuide v0.14.1（1b1da1d）。First Asia release, based on TeyvatGuide v0.14.1.
+基于 BTMuli/TeyvatGuide v0.14.1。面向原神国际服亚服玩家，保留中文界面。
 
-- HoYoLAB 网页与 Cookie 登录、可选钥匙串保持登录。HoYoLAB login with optional Keychain storage.
-- 亚服便笺、战绩、角色装备、祈愿统计与本地养成。Asia daily notes, battle records, equipped gear, wishes and local planning.
-- 单独刷新高难战绩，补齐部分 7.3 角色、武器及材料图标。Separate challenge refresh and updated item artwork.
-- 独立标识与数据目录。无自动安装更新。Separate app identity and local data. No automatic update installation.
+- 登录后在亚服首页点击「一键签到」。如需启动时自动签到，请同时启用「保持登录」和「启动时自动签到」。自动签到默认关闭，已签时跳过，遇到验证请前往 HoYoLAB。
+- 原侧栏米游社社区入口改为打开 HoYoLAB 官网，浏览器可能需要单独登录。国服专用接口保留原认证方式。
+- 移除胡桃云账号、祈愿云同步、深渊与剧诗上传和云端统计、胡桃专用 JSON 导入。本地记录、祈愿统计和 UIGF 导入保留。
 
-仅验证 Apple Silicon 上的 macOS 27.3。高难战绩和跨重启登录待进一步实测。见 [安装、安全说明及已知限制](README.md)。Ad-hoc signed, not notarized. Read the installation and security notes before use.
+## 安装与升级
+
+从同一发布页下载 DMG 和 SHA256SUMS，按 [README](README.md) 校验后安装。升级前建议备份本地记录，退出旧版后替换 TG International.app。沿用国际服应用标识和数据目录。仅提供 Apple Silicon 版本，使用 ad-hoc 签名，未经 Apple 公证。
+
+签到逻辑通过模拟测试，未用真实账号验证领取奖励或跨重启自动签到。登录过期、风控验证和接口变化可能影响签到。高难战绩与图标限制见[功能对照](docs/asia.md)。
+
+## English
+
+The Asia dashboard now supports manual and optional startup check-in. Enable remembered login for startup check-in. The community shortcut opens HoYoLAB in your browser. HuTao Cloud features and the dedicated JSON importer have been removed. Local records and UIGF import remain available.
+
+Back up local data before upgrading. This Apple Silicon build is ad-hoc signed and unnotarized. Check-in was tested with simulated data. Live rewards and sign-in across restarts remain unverified. See the [installation guide](README.en.md).
