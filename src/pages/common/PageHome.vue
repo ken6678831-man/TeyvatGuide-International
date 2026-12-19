@@ -79,7 +79,6 @@ import useAppStore from "@store/app.js";
 import useBBSStore from "@store/bbs.js";
 import useCommunityBrowsingStore from "@store/communityBrowsing.js";
 import useHomeStore from "@store/home.js";
-import useHutaoStore from "@store/hutao.js";
 import { defaultCommunityGid, resolveBrowsingOption } from "@utils/bbs/browsing.js";
 import TGLogger from "@utils/system/TGLogger.js";
 import { storeToRefs } from "pinia";
@@ -103,7 +102,6 @@ type SelectItem = {
 
 const homeStore = useHomeStore();
 const bbsStore = useBBSStore();
-const hutaoStore = useHutaoStore();
 
 const { devMode, isLogin } = storeToRefs(useAppStore());
 const { gameList } = storeToRefs(bbsStore);
@@ -144,7 +142,6 @@ onMounted(async () => {
   }
   oldItems.value = showItems.value;
   await loadComp();
-  await hutaoStore.tryAutoRefresh();
 });
 
 watch(

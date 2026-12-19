@@ -33,7 +33,7 @@
 import { parseHtmlText } from "@utils/common/toolFunc.js";
 import { onMounted, watch } from "vue";
 
-type TwcConstellationProps = { data: Array<TGApp.Plugins.Hutao.Character.RhisdTalent> };
+type TwcConstellationProps = { data: Array<TGApp.App.Character.ConstellationInfo> };
 
 const props = defineProps<TwcConstellationProps>();
 const tab = defineModel<string>("selected");

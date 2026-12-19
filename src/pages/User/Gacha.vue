@@ -126,43 +126,6 @@
         />
       </div>
     </template>
-    <template #append>
-      <div class="gacha-top-append">
-        <div class="gacha-hutao-box">
-          <div class="gacha-hutao-account" title="胡桃云" @click="tryLoginHutao()">
-            <img alt="hutao" src="/platforms/other/hutao.webp" />
-            <span>{{ userName ?? "登录胡桃云" }}</span>
-          </div>
-          <v-btn
-            :disabled="!isLoginHutao"
-            class="gacha-top-btn"
-            prepend-icon="mdi-upload"
-            variant="elevated"
-            @click="tryUploadGacha()"
-          >
-            上传
-          </v-btn>
-          <v-btn
-            :disabled="!isLoginHutao"
-            class="gacha-top-btn"
-            prepend-icon="mdi-download"
-            variant="elevated"
-            @click="tryDownloadGacha()"
-          >
-            下载
-          </v-btn>
-          <v-btn
-            :disabled="!isLoginHutao"
-            class="gacha-top-btn danger-btn"
-            prepend-icon="mdi-delete"
-            variant="elevated"
-            @click="tryDeleteGacha()"
-          >
-            删除
-          </v-btn>
-        </div>
-      </div>
-    </template>
     <template #extension>
       <div class="gacha-top-btns">
         <v-btn
@@ -269,7 +232,6 @@
     </v-window>
   </div>
   <UgoUid v-model="ovShow" :fpe="ovFpe" :fpi="ovFpi" :mode="ovMode" />
-  <UgoHutaoDu v-model="hutaoShow" :mode="htMode" @selected="handleHutaoDu" />
 </template>
 <script lang="ts" setup>
 import showLoading from "@comp/func/loading.js";
@@ -280,12 +242,10 @@ import GroOverview from "@comp/userGacha/gro-overview.vue";
 import GroPeriodDates from "@comp/userGacha/gro-period-dates.vue";
 import GroRerun from "@comp/userGacha/gro-rerun.vue";
 import GroTable from "@comp/userGacha/gro-table.vue";
-import UgoHutaoDu from "@comp/userGacha/ugo-hutao-du.vue";
 import UgoUid from "@comp/userGacha/ugo-uid.vue";
 import { useGachaPeriodFilter } from "@hooks/useGachaPeriodFilter.js";
 import { useGachaRefresh } from "@hooks/useGachaRefresh.js";
 import { useGachaUigfFiles } from "@hooks/useGachaUigfFiles.js";
-import { useHutaoGachaSync } from "@hooks/useHutaoGachaSync.js";
 import TSUserGacha from "@Sqlm/userGacha.js";
 import useUserStore from "@store/user.js";
 import { maskUid, maskUidTail, uidItemTitle, uidItemValue } from "@utils/display/TGUid.js";
@@ -363,19 +323,6 @@ const {
   reloadUid,
   loadGachaList,
 });
-
-// 胡桃云域
-const {
-  hutaoShow,
-  htMode,
-  userName,
-  isLoginHutao,
-  tryLoginHutao,
-  tryUploadGacha,
-  tryDownloadGacha,
-  tryDeleteGacha,
-  handleHutaoDu,
-} = useHutaoGachaSync({ yattaData, loadYatta });
 
 onMounted(async () => {
   await showLoading.start("正在加载祈愿数据", "正在获取祈愿 UID 列表");
@@ -461,35 +408,6 @@ async function toBeyond(): Promise<void> {
 
 .dark .gacha-top-byd {
   filter: none;
-}
-
-.gacha-top-append {
-  position: relative;
-  margin-right: 16px;
-}
-
-.gacha-hutao-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  column-gap: 8px;
-}
-
-.gacha-hutao-account {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--tgc-od-red);
-  column-gap: 4px;
-  cursor: pointer;
-
-  img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-  }
 }
 
 .gacha-top-btns {

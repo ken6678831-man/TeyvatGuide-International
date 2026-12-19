@@ -13,16 +13,6 @@
       @activate="confirmRestore()"
     />
     <TcConfigItem
-      subtitle="导入深渊、剧诗与危战 JSON 数据"
-      title="胡桃数据导入"
-      icon="mdi-file-import-outline"
-      @activate="showHutaoImport = true"
-    >
-      <template #icon
-        ><img src="/platforms/other/hutao.webp" alt="" width="36" height="36"
-      /></template>
-    </TcConfigItem>
-    <TcConfigItem
       subtitle="更新数据库到最新版本"
       title="数据更新"
       icon="mdi-database-arrow-up"
@@ -84,7 +74,6 @@
     />
   </TcConfigSection>
   <TcoDeviceInfo v-model="showDeviceEditor" />
-  <TcoHutaoImport v-model="showHutaoImport" />
 </template>
 <script lang="ts" setup>
 import showDialog from "@comp/func/dialog.js";
@@ -110,7 +99,6 @@ import TcConfigItem from "./tc-config-item.vue";
 import TcConfigSection from "./tc-config-section.vue";
 import TcConfigSwitch from "./tc-config-switch.vue";
 import TcoDeviceInfo from "./tco-device-info.vue";
-import TcoHutaoImport from "./tco-hutao-import.vue";
 
 const appStore = useAppStore();
 const { deviceInfo, userDir, buildTime, autoUpdateDatabase } = storeToRefs(appStore);
@@ -129,7 +117,6 @@ const displayedDeviceFp = computed<string>(() =>
   getDisplayedDeviceValue(deviceInfo.value.device_fp),
 );
 const showDeviceEditor = ref<boolean>(false);
-const showHutaoImport = ref<boolean>(false);
 
 function getDisplayedDeviceValue(value: string): string {
   return deviceInfoVisible.value ? value : maskDeviceValue(value);

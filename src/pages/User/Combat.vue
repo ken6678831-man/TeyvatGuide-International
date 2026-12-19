@@ -63,10 +63,6 @@
     <template #extension>
       <div class="uct-extension">
         <div class="uct-extension-left">
-          <v-btn class="uc-btn" variant="elevated" @click="loadWiki()">
-            <img alt="abyss" src="/platforms/other/hutao.webp" />
-            <span>统计数据</span>
-          </v-btn>
           <v-btn class="uc-btn" variant="elevated" @click="loadCharMaster()">
             <img alt="char" src="/UI/combat/charMaster.webp" />
             <span>绘想游迹</span>
@@ -74,20 +70,6 @@
           <v-btn class="uc-btn" variant="elevated" @click="loadTarot()">
             <img alt="char" src="/UI/combat/tarotDefault.webp" />
             <span>月谕圣牌</span>
-          </v-btn>
-        </div>
-        <div class="uct-extension-right">
-          <div class="uct-hutao-account" title="胡桃云" @click="tryLoginHutao()">
-            <img alt="hutao" src="/platforms/other/hutao.webp" />
-            <span>{{ userName ?? "登录胡桃云" }}</span>
-          </div>
-          <v-btn
-            class="uc-btn"
-            prepend-icon="mdi-cloud-upload"
-            variant="elevated"
-            @click="uploadCombat()"
-          >
-            上传
           </v-btn>
         </div>
       </div>
@@ -169,7 +151,6 @@
     </v-window>
   </div>
   <TFloatingToc :items="tocItems" label="幻想真境剧诗目录" />
-  <TucOvStat v-model="showStat" :data="cloudCombat" />
   <TucOvChar v-model="showChar" :data="charMasters" :uid="uidCur" />
   <TucOvTarot v-model="showTarot" :data="tarotStat" :uid="uidCur" />
 </template>
@@ -180,16 +161,13 @@ import showLoading from "@comp/func/loading.js";
 import showSnackbar from "@comp/func/snackbar.js";
 import TucAvatars from "@comp/userCombat/tuc-avatars.vue";
 import TucOvChar from "@comp/userCombat/tuc-ov-char.vue";
-import TucOvStat from "@comp/userCombat/tuc-ov-stat.vue";
 import TucOvTarot from "@comp/userCombat/tuc-ov-tarot.vue";
 import TucOverview from "@comp/userCombat/tuc-overview.vue";
 import TucRound from "@comp/userCombat/tuc-round.vue";
 import gameEnum from "@enum/game.js";
-import Hutao from "@Hutao/index.js";
 import recordReq from "@req/recordReq.js";
 import TSUserAccount from "@Sqlm/userAccount.js";
 import TSUserCombat from "@Sqlm/userCombat.js";
-import useHutaoStore from "@store/hutao.js";
 import useUserStore from "@store/user.js";
 import { getVersion } from "@tauri-apps/api/app";
 import { getRfAc } from "@utils/account/acUtils.js";
@@ -208,10 +186,8 @@ import { computed, nextTick, onMounted, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
-const hutaoStore = useHutaoStore();
 
 const { account, cookie } = storeToRefs(useUserStore());
-const { userName } = storeToRefs(hutaoStore);
 
 const userTab = ref<number>(0);
 const version = ref<string>();
@@ -249,8 +225,6 @@ const tocItems = computed<Array<FloatingTocItem>>(() => {
   return items;
 });
 
-const showStat = ref<boolean>(false);
-const cloudCombat = shallowRef<TGApp.Plugins.Hutao.Combat.Data>();
 const showChar = ref<boolean>(false);
 const charMasters = shallowRef<Array<TGApp.Game.Combat.CharMaster>>([]);
 const showTarot = ref<boolean>(false);
@@ -288,31 +262,6 @@ async function hideAllOverlay(): Promise<void> {
     showChar.value = false;
     await new Promise<void>((resolve) => setTimeout(resolve, 500));
   }
-  if (showStat.value) {
-    showStat.value = false;
-    await new Promise<void>((resolve) => setTimeout(resolve, 500));
-  }
-}
-
-async function loadWiki(): Promise<void> {
-  await showLoading.start("正在加载统计数据");
-  try {
-    const res = await Hutao.Combat.data();
-    if (res.retcode !== 0) {
-      showSnackbar.warn(`[${res.retcode}] ${res.message}`);
-      await TGLogger.Warn(`[Combat][loadWiki] ${res.retcode} ${res.message}`);
-    } else {
-      cloudCombat.value = res.data;
-      showSnackbar.success("成功获取统计数据");
-    }
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    showSnackbar.error(`获取统计数据失败：${errMsg}`);
-    await TGLogger.Error(`[Combat][loadWiki] 获取统计数据异常：${errMsg}`);
-  }
-  await hideAllOverlay();
-  await showLoading.end();
-  showStat.value = true;
 }
 
 async function reloadUid(uid?: string): Promise<void> {
@@ -331,10 +280,6 @@ async function loadCombat(): Promise<void> {
   if (uidCur.value === undefined || uidCur.value === "") return;
   localCombat.value = await TSUserCombat.getCombat(uidCur.value);
   if (localCombat.value.length > 0) userTab.value = localCombat.value[0].id;
-}
-
-async function tryLoginHutao(): Promise<void> {
-  if (!userName.value) await hutaoStore.tryLogin();
 }
 
 async function refreshCombat(): Promise<void> {
@@ -551,53 +496,6 @@ async function deleteCombat(): Promise<void> {
   await loadCombat();
   await showLoading.end();
 }
-
-async function uploadCombat(): Promise<void> {
-  if (!userName.value || userName.value === "") {
-    const check = await showDialog.check("确定上传？", "未设置胡桃云账号");
-    if (!check) return;
-  }
-  await TGLogger.Info("[UserCombat][uploadCombat] 上传剧诗数据");
-  const maxId = Math.max(...localCombat.value.map((i) => i.id));
-  const combatData = localCombat.value.find((item) => item.id === maxId);
-  if (!combatData) {
-    showSnackbar.error("未找到剧诗数据");
-    await TGLogger.Warn("[UserCombat][uploadCombat] 未找到深渊数据");
-    return;
-  }
-  if (!combatData.hasDetailData) {
-    showSnackbar.error("未获取到详情数据");
-    await TGLogger.Warn(`[UserCombat][uploadCombat] 未获取到详细数据`);
-    return;
-  }
-  const startTime = new Date(combatData.startTime).getTime();
-  const endTime = new Date(combatData.endTime).getTime();
-  const nowTime = new Date().getTime();
-  if (nowTime < startTime || nowTime > endTime) {
-    showSnackbar.warn("非最新剧诗数据，请刷新剧诗数据后重试！");
-    await TGLogger.Warn("[UserCombat][uploadCombat] 非最新剧诗数据");
-    return;
-  }
-  try {
-    await showLoading.start("正在上传剧诗数据");
-    const transCombat = Hutao.Combat.trans(combatData);
-    const res = await Hutao.Combat.upload(transCombat);
-    if (res.retcode === 0) {
-      showSnackbar.success(res.message ?? "上传剧诗数据成功");
-      await TGLogger.Info("[UserCombat][uploadCombat] 上传剧诗数据成功");
-    } else {
-      showSnackbar.warn(`[${res.retcode}]${res.message}`);
-      await TGLogger.Warn(
-        `[UserCombat][uploadCombat] 上传剧诗数据失败：${res.retcode} ${res.message}`,
-      );
-    }
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    showSnackbar.error(`上传剧诗数据失败：${errMsg}`);
-    await TGLogger.Error(`[UserCombat][uploadCombat] 上传剧诗数据异常：${errMsg}`);
-  }
-  await showLoading.end();
-}
 </script>
 <style lang="scss" scoped>
 .uct-left {
@@ -644,30 +542,6 @@ async function uploadCombat(): Promise<void> {
   align-items: center;
   justify-content: center;
   column-gap: 8px;
-}
-
-.uct-extension-right {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  column-gap: 8px;
-}
-
-.uct-hutao-account {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--tgc-od-red);
-  column-gap: 4px;
-  cursor: pointer;
-
-  img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-  }
 }
 
 .uct-right {

@@ -22,7 +22,6 @@ export default defineConfig({
       "@enum/": "/src/enum/",
       "@hooks/": "/src/hooks/",
       "@Bili/": "/src/plugins/Bili/",
-      "@Hutao/": "/src/plugins/Hutao/",
       "@Mys/": "/src/plugins/Mys/",
       "@Sql/": "/src/plugins/Sqlite/",
       "@Sqlm/": "/src/plugins/Sqlite/modules/",

@@ -55,23 +55,6 @@
         </v-btn>
       </div>
     </template>
-    <template #extension>
-      <div class="uat-extension">
-        <v-btn :rounded="true" class="ua-btn" variant="elevated" @click="showStat = true">
-          <img alt="wiki" src="/platforms/other/hutao.webp" />
-          <span>统计数据</span>
-        </v-btn>
-        <div class="uat-extension-right">
-          <div class="uat-hutao-account" title="胡桃云" @click="tryLoginHutao()">
-            <img alt="hutao" src="/platforms/other/hutao.webp" />
-            <span>{{ userName ?? "登录胡桃云" }}</span>
-          </div>
-          <v-btn class="ua-btn" prepend-icon="mdi-upload" variant="elevated" @click="uploadAbyss()">
-            上传
-          </v-btn>
-        </div>
-      </div>
-    </template>
   </v-app-bar>
   <div class="ua-box">
     <v-tabs
@@ -156,7 +139,6 @@
     </v-window>
   </div>
   <TFloatingToc :items="tocItems" label="深境螺旋目录" />
-  <TuaOvStat v-model="showStat" />
 </template>
 <script lang="ts" setup>
 import TFloatingToc, { type FloatingTocItem } from "@comp/app/t-floating-toc.vue";
@@ -165,14 +147,9 @@ import showDialog from "@comp/func/dialog.js";
 import showLoading from "@comp/func/loading.js";
 import showSnackbar from "@comp/func/snackbar.js";
 import TuaDetail from "@comp/userAbyss/tua-detail.vue";
-import TuaOvStat from "@comp/userAbyss/tua-ov-stat.vue";
 import TuaOverview from "@comp/userAbyss/tua-overview.vue";
-import Hutao from "@Hutao/index.js";
 import recordReq from "@req/recordReq.js";
 import TSUserAbyss from "@Sqlm/userAbyss.js";
-import TSUserAccount from "@Sqlm/userAccount.js";
-import TSUserAvatar from "@Sqlm/userAvatar.js";
-import useHutaoStore from "@store/hutao.js";
 import useUserStore from "@store/user.js";
 import { getVersion } from "@tauri-apps/api/app";
 import { getRfAc } from "@utils/account/acUtils.js";
@@ -191,10 +168,8 @@ import { computed, onMounted, ref, shallowRef, watch } from "vue";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
-const hutaoStore = useHutaoStore();
 
 const { account, cookie } = storeToRefs(useUserStore());
-const { userName } = storeToRefs(hutaoStore);
 const userTab = ref<number>(0);
 const version = ref<string>();
 const uidCur = ref<string>();
@@ -217,7 +192,6 @@ const tocItems = computed<Array<FloatingTocItem>>(() => {
     })),
   ];
 });
-const showStat = ref<boolean>(false);
 
 onMounted(async () => {
   await showLoading.start("正在加载深渊数据");
@@ -259,10 +233,6 @@ async function toCombat(): Promise<void> {
 
 async function toChallenge(): Promise<void> {
   await router.push({ name: "幽境危战" });
-}
-
-async function tryLoginHutao(): Promise<void> {
-  if (!userName.value) await hutaoStore.tryLogin();
 }
 
 async function loadAbyss(): Promise<void> {
@@ -383,186 +353,6 @@ async function deleteAbyss(): Promise<void> {
   await reloadUid();
   await loadAbyss();
 }
-
-async function uploadAbyss(): Promise<void> {
-  if (!userName.value || userName.value === "") {
-    const check = await showDialog.check("确定上传？", "未设置胡桃云账号");
-    if (!check) return;
-  }
-  await TGLogger.Info("[Abyss][uploadAbyss] 上传深渊数据");
-  const maxId = Math.max(...localAbyss.value.map((i) => i.id));
-  const abyssData = localAbyss.value.find((item) => item.id === maxId);
-  if (!abyssData) {
-    showSnackbar.warn("未找到深渊数据");
-    await TGLogger.Warn("[Abyss][uploadAbyss] 未找到深渊数据");
-    return;
-  }
-  if (!Hutao.Abyss.utils.hasCompleteRankData(abyssData)) {
-    showSnackbar.warn("深渊统计数据不完整，无法上传");
-    await TGLogger.Warn("[Abyss][uploadAbyss] 深渊排行数据不完整，取消上传");
-    return;
-  }
-  const maxFloor = Number(abyssData.maxFloor.split("-")[0]);
-  if (isNaN(maxFloor) || maxFloor <= 9) {
-    showSnackbar.warn("尚未完成深渊，请完成深渊后重试！");
-    await TGLogger.Warn(`[Abyss][uploadAbyss] 尚未完成深渊 ${abyssData.maxFloor}`);
-    return;
-  }
-  const startTime = new Date(abyssData.startTime).getTime();
-  const endTime = new Date(abyssData.endTime).getTime();
-  const nowTime = new Date().getTime();
-  if (nowTime < startTime || nowTime > endTime) {
-    showSnackbar.warn("非最新深渊数据，请刷新深渊数据后重试！");
-    await TGLogger.Warn("[Abyss][uploadAbyss] 非最新深渊数据");
-    return;
-  }
-  const gcFind = await TSUserAccount.game.getAccountByGid(uidCur.value!.toString());
-  if (!gcFind) {
-    showSnackbar.warn(`未找到 ${maskUid(uidCur.value)} 对应 UID，无法刷新角色数据进行上传`);
-    return;
-  }
-  const acFind = await TSUserAccount.account.getAccount(gcFind.uid);
-  if (!acFind) {
-    showSnackbar.warn(`未找到 ${maskUid(uidCur.value)} 对应 CK，无法刷新角色数据进行上传`);
-    return;
-  }
-  await showLoading.start(
-    `正在上传 ${maskUid(gcFind.gameUid)} 的深渊数据`,
-    `期数：${abyssData.id}`,
-  );
-  const transAbyss = Hutao.Abyss.utils.transData(abyssData);
-  if (userName.value) transAbyss.ReservedUserName = userName.value;
-  const check = await refreshAvatars(acFind.cookie!, gcFind);
-  if (!check) {
-    await showLoading.end();
-    return;
-  }
-  let roles: Array<TGApp.Sqlite.Character.TableTrans> | undefined;
-  try {
-    roles = await TSUserAvatar.getAvatars(Number(gcFind.gameUid));
-    if (!roles) {
-      await showLoading.end();
-      showSnackbar.warn("未找到角色数据");
-      return;
-    }
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    await showLoading.end();
-    showSnackbar.error(`获取角色数据失败：${errMsg}`);
-    await TGLogger.Error(`[Abyss][uploadAbyss] 获取角色数据异常：${errMsg}`);
-    return;
-  }
-  await showLoading.update("正在转换角色数据");
-  transAbyss.Avatars = Hutao.Abyss.utils.transAvatars(roles);
-  await showLoading.update("正在上传深渊数据");
-  try {
-    const res = await Hutao.Abyss.upload(transAbyss);
-    if (res.retcode !== 0) {
-      await showLoading.end();
-      showSnackbar.warn(`[${res.retcode}]${res.message}`);
-      await TGLogger.Warn(`[Abyss][uploadAbyss] 上传深渊数据失败：${res.retcode} ${res.message}`);
-      return;
-    }
-    showSnackbar.success(res.message ?? "上传深渊数据成功，即将刷新祈愿时长");
-    await TGLogger.Info("[Abyss][uploadAbyss] 上传深渊数据成功");
-    await TGLogger.Info(`[${res.retcode}] ${res.message}`);
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    await showLoading.end();
-    showSnackbar.error(`上传深渊数据失败：${errMsg}`);
-    await TGLogger.Error(`[Abyss][uploadAbyss] 上传深渊数据异常：${errMsg}`);
-    return;
-  }
-  await showLoading.update("正在刷新胡桃云数据");
-  await new Promise<void>((resolve) => setTimeout(resolve, 5000));
-  try {
-    await hutaoStore.tryRefreshInfo();
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    showSnackbar.error(`刷新胡桃云数据失败：${errMsg}`);
-    await TGLogger.Error(`[Abyss][uploadAbyss] 刷新胡桃云数据异常：${errMsg}`);
-  }
-  await showLoading.end();
-}
-
-async function refreshAvatars(
-  ck: TGApp.App.Account.Cookie,
-  ac: TGApp.Sqlite.Account.Game,
-): Promise<boolean> {
-  await showLoading.update("正在更新角色数据");
-  let indexResp: TGApp.Game.Record.Resp | undefined;
-  try {
-    indexResp = await recordReq.index(ck, ac, 1);
-    if (indexResp.retcode !== 0) {
-      await showLoading.update("角色更新失败");
-      showSnackbar.error(`[${indexResp.retcode}] ${indexResp.message}`);
-      await TGLogger.Warn(`[Abyss][refreshAvatars] ${indexResp.retcode}-${indexResp.message}`);
-      await showLoading.end();
-      return false;
-    }
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    showSnackbar.error(`获取战绩数据异常: ${errMsg}`);
-    await TGLogger.Error(`[Abyss][refreshAvatars] 获取战绩异常`);
-    await TGLogger.Error(`[Abyss][refreshAvatars] ${e}`);
-    return false;
-  }
-  await showLoading.update("正在更新角色列表");
-  let listResp: TGApp.Game.Avatar.ListResp | undefined;
-  try {
-    listResp = await recordReq.character.list(ck, ac);
-    if (listResp.retcode !== 0) {
-      await showLoading.update("角色列表更新失败");
-      showSnackbar.error(`[${listResp.retcode}] ${listResp.message}`);
-      await TGLogger.Warn(`[Abyss][refreshAvatars] ${listResp.retcode} ${listResp.message}`);
-      await showLoading.end();
-      return false;
-    }
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    showSnackbar.error(`获取角色列表异常: ${errMsg}`);
-    await TGLogger.Error(`[Abyss][refreshAvatars] 获取角色列表异常`);
-    await TGLogger.Error(`[Abyss][refreshAvatars] ${e}`);
-    return false;
-  }
-  const idList = listResp.data.list.map((i) => i.id.toString());
-  await showLoading.update(`正在获取 ${idList.length} 个角色详情`);
-  let tpsResp: TGApp.Game.Avatar.TpsResp | null = null;
-  let detailResp: TGApp.Game.Avatar.DetailResp | undefined;
-  try {
-    detailResp = await recordReq.character.detail(ck, ac, idList);
-    if (detailResp.retcode !== 0) {
-      await showLoading.update("角色详情获取失败");
-      showSnackbar.error(`[${detailResp.retcode}] ${detailResp.message}`);
-      await TGLogger.Warn(`[Abyss][refreshAvatars] ${detailResp.retcode} ${detailResp.message}`);
-      await showLoading.end();
-      return false;
-    }
-    if (detailResp.data.list.some((detail) => detail.unlock_tps)) {
-      tpsResp = await recordReq.character.tps(ck, ac);
-      if (tpsResp.retcode !== 0) {
-        await showLoading.update("角色详情获取失败");
-        showSnackbar.error(`[${tpsResp.retcode}] ${tpsResp.message}`);
-        await TGLogger.Warn(`[Abyss][refreshAvatars] ${tpsResp.retcode} ${tpsResp.message}`);
-        await showLoading.end();
-        return false;
-      }
-    }
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    showSnackbar.error(`获取角色详情异常: ${errMsg}`);
-    await TGLogger.Error(`[Abyss][refreshAvatars] 获取角色详情异常`);
-    await TGLogger.Error(`[Abyss][refreshAvatars] ${e}`);
-    return false;
-  }
-  await showLoading.update("正在保存角色数据");
-  await TSUserAvatar.saveAvatars(
-    ac.gameUid,
-    detailResp.data.list,
-    tpsResp === null ? null : tpsResp.data,
-  );
-  return true;
-}
 </script>
 <style lang="css" scoped>
 .uat-left {
@@ -614,45 +404,9 @@ async function refreshAvatars(
   }
 }
 
-.uat-extension {
-  position: relative;
-  display: flex;
-  width: 100%;
-  box-sizing: border-box;
-  align-items: center;
-  justify-content: space-between;
-  padding-right: 16px;
-  padding-left: 16px;
-  margin-bottom: 4px;
-}
-
-.uat-extension-right {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  column-gap: 8px;
-}
-
-.uat-hutao-account {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--tgc-od-red);
-  column-gap: 4px;
-  cursor: pointer;
-
-  img {
-    width: 20px;
-    height: 20px;
-    object-fit: contain;
-  }
-}
-
 .ua-box {
   display: flex;
-  height: calc(100vh - 144px);
+  height: calc(100vh - 100px);
   align-items: flex-start;
   justify-content: center;
   border: 1px solid var(--common-shadow-2);

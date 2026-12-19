@@ -1,9 +1,23 @@
 /**
  * 角色相关类型定义文件
- * @since Beta v0.12.3
+ * @since Beta v0.14.2
  */
 
 declare namespace TGApp.App.Character {
+  /** 本地图鉴数据。 @since Beta v0.14.2 */
+  type ConstellationInfo = {
+    /** 天赋编号 */
+    Id: number;
+    /** 天赋名称 */
+    Name: string;
+    /** 天赋描述 */
+    Description: string;
+    /** 加强后的描述 */
+    SpecialDescription?: string;
+    /** 天赋图标 */
+    Icon: string;
+  };
+
   /**
    * Wiki 页简略信息
    * @since Beta v0.11.2
@@ -195,7 +209,7 @@ declare namespace TGApp.App.Character {
     /** 角色技能信息 */
     skills: Array<WikiSkill>;
     /** 角色命座信息 */
-    constellation: Array<TGApp.Plugins.Hutao.Character.RhisdTalent>;
+    constellation: Array<TGApp.App.Character.ConstellationInfo>;
     /** 角色闲聊 */
     talks: Array<WikiTalkGroup>;
     /** 角色故事 */

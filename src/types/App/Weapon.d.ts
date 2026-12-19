@@ -1,9 +1,22 @@
 /**
  * 武器类型定义文件
- * @since Beta v0.11.0
+ * @since Beta v0.14.2
  */
 
 declare namespace TGApp.App.Weapon {
+  /** 本地图鉴数据。 @since Beta v0.14.2 */
+  type AffixInfo = {
+    /** 精炼名称 */
+    Name: string;
+    /** 精炼等级与描述 */
+    Descriptions: Array<{
+      /** 精炼等级 */
+      Level: number;
+      /** 精炼效果描述 */
+      Description: string;
+    }>;
+  };
+
   /**
    * Wiki页的武器简略信息
    * @since Beta v0.6.7
@@ -45,7 +58,7 @@ declare namespace TGApp.App.Weapon {
     /** 养成材料 */
     materials: Array<TGApp.App.Calendar.Material>;
     /** 精炼描述 */
-    affix?: TGApp.Plugins.Hutao.Weapon.RhiAffix;
+    affix?: TGApp.App.Weapon.AffixInfo;
     /** 初始词条(1精1级) */
     curves: Array<InitCurve>;
     /** 武器故事 */

@@ -6,7 +6,7 @@
       <TcDebug />
       <TcDataDir />
     </div>
-    <div class="config-right"><TcAppBadge /><TcUserBadge /><TcHutaoBadge /></div>
+    <div class="config-right"><TcAppBadge /><TcUserBadge /></div>
   </div>
 </template>
 <script lang="ts" setup>
@@ -14,7 +14,6 @@ import TcAppBadge from "@comp/pageConfig/tc-appBadge.vue";
 import TcData from "@comp/pageConfig/tc-data.vue";
 import TcDataDir from "@comp/pageConfig/tc-dataDir.vue";
 import TcDebug from "@comp/pageConfig/tc-debug.vue";
-import TcHutaoBadge from "@comp/pageConfig/tc-hutaoBadge.vue";
 import TcInfo from "@comp/pageConfig/tc-info.vue";
 import TcUserBadge from "@comp/pageConfig/tc-userBadge.vue";
 </script>

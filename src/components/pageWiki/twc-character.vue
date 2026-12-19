@@ -290,7 +290,7 @@ const tocItems = computed<Array<FloatingTocItem>>(() => {
   return items;
 });
 let loadId = 0;
-const curConstellation = computed<TGApp.Plugins.Hutao.Character.RhisdTalent | undefined>(() =>
+const curConstellation = computed<TGApp.App.Character.ConstellationInfo | undefined>(() =>
   data.value?.constellation.find((item) => item.Name === selectedTalent.value),
 );
 const currentSkill = computed<TGApp.App.Character.WikiSkill | undefined>(() =>
