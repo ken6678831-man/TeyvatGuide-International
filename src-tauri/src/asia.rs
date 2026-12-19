@@ -372,9 +372,98 @@ pub async fn asia_wishes(
   Ok(rows)
 }
 
+/// 同一时刻只允许一个签到流程，避免启动与手动操作重复提交。
+/// @since Beta v0.14.2
+static CHECKIN: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+const DAILY: &str = "https://sg-hk4e-api.hoyolab.com/event/sol";
+const ACT: &str = "e202102251931481";
+const VERIFY: &str = "请前往 HoYoLAB 官方签到页面完成验证";
+
+/// HoYoLAB 按账号签到，UID 仅用于本地会话校验。
+/// @since Beta v0.14.2
+fn daily_request(c: &Client, ck: &str, submit: bool) -> RequestBuilder {
+  let req = if submit {
+    c.post(format!("{DAILY}/sign")).json(&json!({"act_id":ACT,"lang":"zh-cn"}))
+  } else {
+    c.get(format!("{DAILY}/info"))
+  };
+  req
+    .query(&[("act_id", ACT), ("lang", "zh-cn")])
+    .header("Cookie", ck)
+    .header("x-rpc-signgame", "hk4e")
+    .header("Origin", "https://act.hoyolab.com")
+    .header("Referer", "https://act.hoyolab.com/")
+}
+
+/// 业务码成功仍可能触发验证，禁止自动重试。
+/// @since Beta v0.14.2
+fn checkin_response(v: Value) -> Result<(), String> {
+  if v["retcode"] == -5003 {
+    return Ok(());
+  }
+  if matches!(v["retcode"].as_i64(), Some(1034 | 10035)) {
+    return Err(VERIFY.into());
+  }
+  let data = unpack(v)?;
+  for item in [&data, &data["gt_result"]] {
+    if item["is_risk"] == true
+      || item["risk_code"].as_i64().unwrap_or(0) != 0
+      || item["gt"].as_str().is_some_and(|s| !s.is_empty())
+    {
+      return Err(VERIFY.into());
+    }
+  }
+  Ok(())
+}
+
+/// 先检查今日状态，提交后再次从官方读取结果。
+/// @since Beta v0.14.2
+#[tauri::command]
+pub async fn asia_checkin(
+  window: WebviewWindow,
+  state: State<'_, Session>,
+  uid: String,
+) -> Result<String, String> {
+  let _guard = CHECKIN.try_lock().map_err(|_| "正在签到，请稍候")?;
+  let ck = credentials(&window, &state, &uid).await?;
+  let c = client()?;
+  let info = request(daily_request(&c, &ck, false)).await?;
+  match info["is_sign"].as_bool() {
+    Some(true) => return Ok("今天已经签到".into()),
+    Some(false) => {}
+    None => return Err("无法确认今日状态，未提交签到".into()),
+  }
+  if credentials(&window, &state, &uid).await? != ck {
+    return Err("登录状态已变更".into());
+  }
+  let response = daily_request(&c, &ck, true)
+    .send()
+    .await
+    .map_err(|_| NETWORK)?
+    .error_for_status()
+    .map_err(|_| NETWORK)?
+    .json()
+    .await
+    .map_err(|_| "签到响应异常")?;
+  checkin_response(response)?;
+  let after = request(daily_request(&c, &ck, false)).await?;
+  if after["is_sign"] != true {
+    return Err("签到尚未确认，请稍后查看 HoYoLAB".into());
+  }
+  Ok("今日签到成功".into())
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
+  #[test]
+  fn daily_status() {
+    assert!(checkin_response(json!({"retcode":-5003})).is_ok());
+    assert!(checkin_response(json!({"retcode":0,"data":{"risk_code":0}})).is_ok());
+    assert!(checkin_response(json!({"retcode":0,"data":{"gt_result":{"is_risk":true}}})).is_err());
+    assert!(checkin_response(json!({"retcode":-100})).is_err());
+    assert!(checkin_response(json!({"retcode":0})).is_err());
+  }
   #[test]
   fn challenge_params() {
     assert_eq!(challenge_route("abyss2").unwrap().1, [("schedule_type", "2")]);

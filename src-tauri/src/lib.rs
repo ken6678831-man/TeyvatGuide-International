@@ -158,6 +158,7 @@ pub fn run() {
       hoyo_auth::hoyo_login,
       hoyo_auth::hoyo_status,
       hoyo_auth::hoyo_logout,
+      asia::asia_checkin,
       asia::asia_data,
       asia::asia_wishes,
       init_app,

@@ -32,6 +32,14 @@
           </button>
           <button type="button" :disabled="busy" @click="run(disconnect)">退出登录</button>
         </div>
+        <div class="line daily">
+          <button type="button" :disabled="busy" @click="run(() => checkin())">一键签到</button>
+          <label class="remember" title="需要保持登录，启动时为当前 HoYoLAB 账号签到">
+            <input v-model="autoCheckin" type="checkbox" :disabled="busy" @change="toggleCheckin" />
+            启动时自动签到
+          </label>
+          <span role="status">{{ checkinResult }}</span>
+        </div>
       </template>
       <template v-else>
         <h2>连接 HoYoLAB</h2>
@@ -219,6 +227,9 @@ import { maskUid, maskUidTail } from "@utils/display/TGUid.js";
 import { computed, onMounted, ref } from "vue";
 
 import {
+  checkin,
+  checkinKey,
+  checkinResult,
   roles,
   currentUid,
   login,
@@ -254,6 +265,14 @@ const recovery = computed<string>(() => {
     : "树脂已满";
 });
 
+const autoCheckin = ref<boolean>(false);
+function loadPreference(): void {
+  autoCheckin.value = localStorage.getItem(checkinKey()) === "1";
+}
+function toggleCheckin(): void {
+  if (autoCheckin.value) localStorage.setItem(checkinKey(), "1");
+  else localStorage.removeItem(checkinKey());
+}
 const remember = ref<boolean>(true);
 const challengeStatus = ref<string>("");
 const pending = ref<boolean>(false);
@@ -308,6 +327,7 @@ async function disconnect(): Promise<void> {
 async function connect(cookie?: string): Promise<void> {
   progress.value = "正在读取亚服角色…";
   await login(cookie, remember.value);
+  loadPreference();
   reset();
   await syncAll();
 }
@@ -328,6 +348,7 @@ function switchRole(event: Event): void {
   const uid = event.target.value;
   void run(async () => {
     await selectRole(uid);
+    loadPreference();
     reset();
     await syncAll();
   });
@@ -366,6 +387,8 @@ onMounted(() =>
   run(async () => {
     progress.value = "正在检查登录状态…";
     await restore();
+    loadPreference();
+    await checkin(true);
     if (active.value && !record.value) await syncAll();
   }),
 );
@@ -454,6 +477,10 @@ input {
 input::placeholder {
   color: inherit;
   opacity: 0.74;
+}
+
+.daily {
+  margin-top: 12px;
 }
 
 .challenges {

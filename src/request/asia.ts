@@ -47,6 +47,7 @@ function publicFailure(error: unknown): Error {
  * @since Beta v0.14.2 */
 function reset(uid: string): void {
   generation++;
+  checkinResult.value = "";
   currentUid.value = uid;
   note.value = null;
   record.value = null;
@@ -220,4 +221,36 @@ export async function requestChallenge<T>(uid: string, kind: string): Promise<T>
   const data = await request<T>("asia_data", { uid, kind });
   checkSession(seq, uid);
   return data;
+}
+
+let startupChecked = false;
+export const checkinResult = ref<string>("");
+
+/** 按当前角色保存自动签到偏好。
+ * @since Beta v0.14.2
+ */
+export function checkinKey(): string {
+  return "asia.autoCheckin." + currentUid.value;
+}
+
+/** 仅在启动恢复登录时尝试自动签到，页面切换不重复执行。
+ * @since Beta v0.14.2
+ */
+export async function checkin(startup = false): Promise<void> {
+  if (startup) {
+    if (startupChecked) return;
+    startupChecked = true;
+    if (!currentUid.value || localStorage.getItem(checkinKey()) !== "1") return;
+  }
+  const uid = currentUid.value;
+  if (!uid) return;
+  const seq = generation;
+  checkinResult.value = "正在检查今日签到…";
+  try {
+    const result = await request<string>("asia_checkin", { uid });
+    if (seq === generation) checkinResult.value = result;
+  } catch (error) {
+    if (seq === generation)
+      checkinResult.value = error instanceof Error ? error.message : "签到失败，请稍后重试";
+  }
 }

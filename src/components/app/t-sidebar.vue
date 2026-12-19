@@ -24,66 +24,9 @@
             <img alt="annoIcon" class="side-icon" src="@/assets/icons/board.svg" />
           </template>
         </v-list-item>
-        <v-menu v-model="communityMenuOpen" :offset="[8, 0]" :open-on-click="true" location="end">
-          <template #activator="{ props }">
-            <v-list-item :title.attr="'米游社'" v-bind="props">
-              <template #title>米游社</template>
-              <template #prepend>
-                <span class="side-icon-wrap">
-                  <img alt="mihoyo" class="side-icon" src="/platforms/mhy/mys.webp" />
-                  <v-icon
-                    class="side-expand-icon"
-                    icon="mdi-chevron-right"
-                    :class="{ active: communityMenuOpen }"
-                    size="12"
-                  />
-                </span>
-              </template>
-            </v-list-item>
-          </template>
-          <v-list :nav="true" class="side-list-menu sub" density="compact">
-            <v-list-item
-              :link="true"
-              :to="{ name: '资讯', params: { gid: newsGid, type: '' }, query: {} }"
-              class="side-item-menu"
-              title="资讯"
-            >
-              <template #prepend>
-                <img alt="mihoyo" class="side-icon-menu" src="/platforms/mhy/mys.webp" />
-              </template>
-            </v-list-item>
-            <v-list-item
-              :link="true"
-              :to="{ name: '酒馆', params: { gid: '', forum: '' }, query: {} }"
-              class="side-item-menu"
-              title="帖子"
-            >
-              <template #prepend>
-                <img alt="posts" class="side-icon-menu" src="/UI/nav/posts.webp" />
-              </template>
-            </v-list-item>
-            <v-list-item
-              :link="true"
-              class="side-item-menu"
-              :to="{ name: '个人信息-history' }"
-              title="主页"
-            >
-              <template #prepend>
-                <img :src="userInfo.avatar" alt="userAvatar" class="side-icon-menu side-avatar" />
-              </template>
-            </v-list-item>
-            <v-list-item
-              :link="true"
-              :to="{ name: '米社商店' }"
-              class="side-item-menu"
-              title="米社商店"
-            >
-              <template #prepend>
-                <img alt="米社商店" class="side-icon-menu" src="/UI/nav/mybExchange.webp" />
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-menu>
+        <v-list-item title="HoYoLAB" @click="openUrl('https://www.hoyolab.com/')">
+          <template #prepend><v-icon class="side-icon">mdi-open-in-new</v-icon></template>
+        </v-list-item>
         <v-list-item :link="true" :title.attr="'成就'" href="/achievements">
           <template #title>成就</template>
           <template #prepend>
@@ -538,15 +481,13 @@ import VpOverlayFollow from "@comp/viewPost/vp-overlay-follow.vue";
 import { useLoginFlow } from "@hooks/useLoginFlow.js";
 import TSUserAccount from "@Sqlm/userAccount.js";
 import useAppStore from "@store/app.js";
-import useBBSStore from "@store/bbs.js";
-import useCommunityBrowsingStore from "@store/communityBrowsing.js";
 import useUserStore from "@store/user.js";
 import { event, webviewWindow } from "@tauri-apps/api";
 import { invoke } from "@tauri-apps/api/core";
 import type { Event, UnlistenFn } from "@tauri-apps/api/event";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
 import mhyClient from "@utils/app/TGClient.js";
-import { defaultCommunityGid } from "@utils/bbs/browsing.js";
 import { maskUid, maskUidTail } from "@utils/display/TGUid.js";
 import { tryCallYae } from "@utils/game/TGGame.js";
 import TGHttps from "@utils/network/TGHttps.js";
@@ -556,20 +497,7 @@ import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
 
 const userStore = useUserStore();
 const { sidebar, theme, isLogin } = storeToRefs(useAppStore());
-const { gameList } = storeToRefs(useBBSStore());
-const { recentGid } = storeToRefs(useCommunityBrowsingStore());
 const { uid, briefInfo, account } = storeToRefs(userStore);
-const newsGid = computed<number>(() => {
-  const rememberedGid =
-    Number.isSafeInteger(recentGid.value) && recentGid.value > 0 ? recentGid.value : undefined;
-  if (gameList.value.length === 0) return rememberedGid ?? defaultCommunityGid;
-  return (
-    gameList.value.find((game) => game.id === rememberedGid)?.id ??
-    gameList.value.find((game) => game.id === defaultCommunityGid)?.id ??
-    gameList.value[0]?.id ??
-    defaultCommunityGid
-  );
-});
 let themeListener: UnlistenFn | null = null;
 
 // @ts-expect-error The import.meta meta-property is not allowed in files which will build into CommonJS output.
@@ -581,7 +509,6 @@ const { showLoginQr, isTryLogin, tryGetTokens, tryCaptchaLogin, tryCodeLogin, ad
 const isOpeningTravelersTales = ref<boolean>(false);
 const bagMenuOpen = ref<boolean>(false);
 const challengeMenuOpen = ref<boolean>(false);
-const communityMenuOpen = ref<boolean>(false);
 const wikiMenuOpen = ref<boolean>(false);
 const storyMenuOpen = ref<boolean>(false);
 const userMenuOpen = ref<boolean>(false);
@@ -599,7 +526,7 @@ function handleGameAccountToggle(value: boolean): void {
 }
 const userInfo = computed<TGApp.App.Account.BriefInfo>(() => {
   if (briefInfo.value && briefInfo.value.nickname) return briefInfo.value;
-  return { nickname: "米游社", uid: "-1", desc: "国服账号", avatar: "/UI/nav/lumine.webp" };
+  return { nickname: "国服账号", uid: "-1", desc: "国服账号", avatar: "/UI/nav/lumine.webp" };
 });
 const themeTitle = computed<string>(() => (theme.value === "default" ? "深色模式" : "浅色模式"));
 
