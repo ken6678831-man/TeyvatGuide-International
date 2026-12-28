@@ -6,7 +6,7 @@
       <v-container :fluid="true" class="app-container">
         <div class="app-page-content">
           <router-view v-slot="{ Component }">
-            <component :is="Component" v-if="Component" />
+            <component :is="Component" v-if="Component" :key="userStore.accountRevision" />
             <div v-else class="app-route-loading" role="status">
               <v-progress-circular indeterminate />
               <span>正在加载页面…</span>
@@ -409,11 +409,20 @@ async function handleResizeListen(event: Event<string>): Promise<void> {
 async function listenOnInit(): Promise<void> {
   console.info("[App][listenOnInit] 监听初始化事件！");
   await event.listen<void>("initApp", async () => {
+    const startUid =
+      appStore.isLogin && userStore.account.gameBiz === "hk4e_cn" ? userStore.account.gameUid : "";
     await checkAppLoad();
     await migrateLegacyGameInstallation(gameDir.value);
     if (isLogin.value) await checkDeviceFp();
     try {
       await checkUserLoad();
+      if (
+        startUid &&
+        startUid === userStore.account.gameUid &&
+        localStorage.getItem("cn.autoCheckin." + startUid) === "1"
+      ) {
+        void checkinMainland(startUid);
+      }
     } catch (error) {
       const message = error instanceof Error ? `${error.name}: ${error.message}` : `${error}`;
       await TGLogger.Error(`[App][listenOnInit] ${message}`);
@@ -426,6 +435,34 @@ async function listenOnInit(): Promise<void> {
       console.error(e);
     }
   });
+}
+
+/** 只为启动时选中的国服角色签到，不自动处理验证。 @since Beta v0.14.2 */
+async function checkinMainland(gameUid: string): Promise<void> {
+  const ac = userStore.account;
+  const ck = userStore.cookie;
+  const current = () =>
+    appStore.isLogin &&
+    userStore.account.gameUid === gameUid &&
+    ac.gameBiz === "hk4e_cn" &&
+    userStore.cookie === ck;
+  if (!ck || !current()) return;
+  try {
+    const { default: luna } = await import("@req/lunaReq.js");
+    const info = await luna.sign.stat(ac, ck);
+    if (!current()) return;
+    if (info.retcode !== 0 || typeof info.data?.is_sign !== "boolean") throw new Error();
+    if (info.data.is_sign) return;
+    const result = await luna.sign.oper(ac, ck);
+    if (!current()) return;
+    if (result.retcode !== 0 || result.data?.is_risk || result.data?.success !== 0)
+      throw new Error();
+    const after = await luna.sign.stat(ac, ck);
+    if (after.retcode !== 0 || !after.data?.is_sign) throw new Error();
+    if (current()) showSnackbar.success("当前国服角色签到成功");
+  } catch {
+    if (current()) showSnackbar.warn("国服签到未确认，请在米游社检查登录或完成验证");
+  }
 }
 
 async function checkAppLoad(): Promise<void> {

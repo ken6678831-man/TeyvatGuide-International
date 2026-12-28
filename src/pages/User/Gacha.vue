@@ -126,6 +126,13 @@
         />
       </div>
     </template>
+    <template #append>
+      <CopyWishLink
+        v-if="account.region === 'os_asia'"
+        :uid="uidCur || account.gameUid"
+        :disabled="isRefreshing"
+      />
+    </template>
     <template #extension>
       <div class="gacha-top-btns">
         <v-btn
@@ -236,6 +243,7 @@
 <script lang="ts" setup>
 import showLoading from "@comp/func/loading.js";
 import showSnackbar from "@comp/func/snackbar.js";
+import CopyWishLink from "@comp/userGacha/copy-wish-link.vue";
 import GroEcharts from "@comp/userGacha/gro-echarts.vue";
 import GroHistory from "@comp/userGacha/gro-history.vue";
 import GroOverview from "@comp/userGacha/gro-overview.vue";

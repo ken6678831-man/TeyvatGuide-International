@@ -1,7 +1,7 @@
 //! HoYoLAB 亚洲服战绩及祈愿。仅允许固定的官方 HTTPS 端点。
 //! @since Beta v0.14.2
 
-use crate::hoyo_auth::{Session, credentials};
+use crate::hoyo_auth::{Session, WISH_REQUIRED, credentials, wish_credentials};
 use md5::{Digest, Md5};
 use reqwest::{Client, RequestBuilder, redirect::Policy};
 use serde_json::{Value, json};
@@ -299,6 +299,87 @@ fn wish_row(v: &Value, uid: &str) -> Result<Value, String> {
   )
 }
 
+/// 授权过期与网络、验证及其他业务错误分开处理。 @since Beta v0.14.2
+fn wish_response(v: Value) -> Result<Value, String> {
+  if matches!(v["retcode"].as_i64(), Some(-100 | 10001)) {
+    return Err(WISH_REQUIRED.into());
+  }
+  unpack(v)
+}
+
+/// 仅使用当前亚服会话申请祈愿授权。 @since Beta v0.14.2
+async fn issue_wish_key(c: &Client, ck: &str, uid: &str) -> Result<String, String> {
+  let body = json!({
+    "game_uid": uid, "game_biz": "hk4e_global", "region": "os_asia",
+    "auth_appid": "webview_gacha"
+  });
+  let endpoint = "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken";
+  let response =
+    c.post(endpoint).header("Cookie", ck).json(&body).send().await.map_err(|_| NETWORK)?;
+  if !response.status().is_success() {
+    return Err(format!("祈愿授权 HTTP {}", response.status().as_u16()));
+  }
+  let res = wish_response(response.json().await.map_err(|_| FORMAT)?)?;
+  let raw = res["authkey"].as_str().ok_or(FORMAT)?;
+  let key = url::form_urlencoded::parse(format!("a={}", raw.replace('+', "%2B")).as_bytes())
+    .next()
+    .ok_or(FORMAT)?
+    .1
+    .into_owned();
+  if key.trim().is_empty() {
+    return Err(FORMAT.into());
+  }
+  Ok(key)
+}
+
+/// 同步和复制共用官方查询地址，参数仅编码一次。 @since Beta v0.14.2
+fn wish_url(key: &str, pool: &str, end: &str) -> Result<url::Url, String> {
+  let mut url = url::Url::parse(WISH).map_err(|_| FORMAT)?;
+  url.query_pairs_mut().extend_pairs([
+    ("authkey", key),
+    ("authkey_ver", "1"),
+    ("lang", "zh-cn"),
+    ("game_biz", "hk4e_global"),
+    ("region", "os_asia"),
+    ("gacha_type", pool),
+    ("real_gacha_type", pool),
+    ("size", "20"),
+    ("end_id", end),
+  ]);
+  Ok(url)
+}
+
+/// 仅在官方查询成功且当前会话未变化时写入系统剪贴板。 @since Beta v0.14.2
+#[tauri::command]
+pub async fn asia_copy_wish_link(
+  window: WebviewWindow,
+  state: State<'_, Session>,
+  uid: String,
+  confirm: bool,
+) -> Result<(), String> {
+  let ck = credentials(&window, &state, &uid).await?;
+  let auth = wish_credentials(&window, &state, &ck, confirm).await?;
+  let c = client()?;
+  let key = issue_wish_key(&c, &auth, &uid).await?;
+  let url = wish_url(&key, "301", "0")?;
+  let data = request(c.get(url.clone())).await?;
+  for item in data["list"].as_array().ok_or(FORMAT)? {
+    if item["uid"] != uid {
+      return Err("祈愿角色不匹配，未复制".into());
+    }
+  }
+  if credentials(&window, &state, &uid).await? != ck {
+    return Err("登录状态已变更，未复制".into());
+  }
+  #[cfg(target_os = "macos")]
+  {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    window.clipboard().write_text(url.as_str().to_owned()).map_err(|_| "无法写入剪贴板".to_owned())
+  }
+  #[cfg(not(target_os = "macos"))]
+  Err("仅支持 macOS".into())
+}
+
 /// 祈愿按池翻页，只在内存中短暂使用授权参数。 @since Beta v0.14.2
 #[tauri::command]
 pub async fn asia_wishes(
@@ -313,38 +394,15 @@ pub async fn asia_wishes(
   let key = if let Some(link) = link {
     wish_key(&link)?
   } else {
-    let body = json!({
-      "game_uid": uid, "game_biz": "hk4e_global", "region": "os_asia",
-      "auth_appid": "webview_gacha"
-    });
-    let endpoint = "https://api-account-os.hoyoverse.com/binding/api/genAuthKeyByCookieToken";
-    let res = request(c.post(endpoint).header("Cookie", ck).json(&body))
-      .await
-      .map_err(|_| "无法自动授权，请改用国际服祈愿记录链接或导入 UIGF")?;
-    let raw = res["authkey"].as_str().ok_or(FORMAT)?;
-    url::form_urlencoded::parse(format!("a={}", raw.replace('+', "%2B")).as_bytes())
-      .next()
-      .ok_or(FORMAT)?
-      .1
-      .into_owned()
+    let auth = wish_credentials(&window, &state, &ck, false).await?;
+    issue_wish_key(&c, &auth, &uid).await?
   };
   let mut rows = vec![];
   let mut seen = std::collections::HashSet::new();
   for pool in ["301", "400", "302", "200", "100", "500"] {
     let mut end = "0".to_string();
     for page in 0..500 {
-      let data = request(c.get(WISH).query(&[
-        ("authkey", &key[..]),
-        ("authkey_ver", "1"),
-        ("lang", "zh-cn"),
-        ("game_biz", "hk4e_global"),
-        ("region", "os_asia"),
-        ("gacha_type", pool),
-        ("real_gacha_type", pool),
-        ("size", "20"),
-        ("end_id", &end),
-      ]))
-      .await?;
+      let data = request(c.get(wish_url(&key, pool, &end)?)).await?;
       let list = data["list"].as_array().ok_or(FORMAT)?;
       let mut reached = false;
       for v in list {
@@ -370,6 +428,87 @@ pub async fn asia_wishes(
     tokio::time::sleep(Duration::from_millis(350)).await;
   }
   Ok(rows)
+}
+
+/// 兑换操作可能消耗一次性码，不自动重试。 @since Beta v0.14.2
+const GIFT_URL: &str =
+  "https://public-operation-hk4e.hoyoverse.com/common/apicdkey/api/webExchangeCdkey";
+const GIFT_UNKNOWN: &str = "兑换结果未确认，请先查看游戏邮件再决定是否重试";
+static REDEEM: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+fn valid_gift(code: &str) -> bool {
+  (1..=128).contains(&code.chars().count())
+    && code.chars().all(|ch| ch.is_alphanumeric() || matches!(ch, '_' | '-'))
+}
+
+fn gift_result(value: Value) -> Result<&'static str, String> {
+  match value["retcode"].as_i64() {
+    Some(0) => Ok("success"),
+    Some(-2017 | -2018) => Ok("claimed"),
+    Some(-100 | 10001 | -1071 | -1033) => Ok("authorize"),
+    Some(-2001) => Err("兑换码已过期".into()),
+    Some(-2003 | -2004) => Err("兑换码无效，请核对输入".into()),
+    Some(-2006) => Err("兑换码已达到使用上限".into()),
+    Some(-2008) => Err("兑换码不适用于当前服务器".into()),
+    Some(-2011 | -2021) => Err("冒险等阶未达到要求".into()),
+    Some(-2014) => Err("兑换码尚未生效".into()),
+    Some(-2016) => Err("兑换过于频繁，请稍后再试".into()),
+    Some(1034 | -1035 | 10035) => Err("需要安全验证，请前往官方兑换页完成".into()),
+    Some(n) => Err(format!("兑换未成功（业务码 {n}）")),
+    None => Err(GIFT_UNKNOWN.into()),
+  }
+}
+
+/// 使用已验证的亚服角色和同一账号的官方网页会话。 @since Beta v0.14.2
+#[tauri::command]
+pub async fn asia_redeem(
+  window: WebviewWindow,
+  state: State<'_, Session>,
+  uid: String,
+  code: String,
+  confirm: bool,
+) -> Result<&'static str, String> {
+  let _guard = REDEEM.try_lock().map_err(|_| "已有兑换正在处理")?;
+  if !valid_gift(&code) {
+    return Err("请一次输入一个有效兑换码".into());
+  }
+  let ck = credentials(&window, &state, &uid).await?;
+  let auth = match wish_credentials(&window, &state, &ck, confirm).await {
+    Ok(header) => header,
+    Err(e) if e == WISH_REQUIRED => return Ok("authorize"),
+    Err(e) => return Err(e),
+  };
+  let mut cookie = reqwest::header::HeaderValue::from_str(&auth).map_err(|_| "授权格式异常")?;
+  cookie.set_sensitive(true);
+  let client = Client::builder()
+    .timeout(Duration::from_secs(25))
+    .redirect(Policy::none())
+    .retry(reqwest::retry::never())
+    .build()
+    .map_err(|_| NETWORK)?;
+  let query = [
+    ("uid", uid.as_str()),
+    ("region", "os_asia"),
+    ("lang", "zh-cn"),
+    ("cdkey", code.as_str()),
+    ("game_biz", "hk4e_global"),
+  ];
+  if credentials(&window, &state, &uid).await? != ck {
+    return Err("登录状态已变更，未提交兑换".into());
+  }
+  let response = client
+    .get(GIFT_URL)
+    .query(&query)
+    .header(reqwest::header::COOKIE, cookie)
+    .header("Origin", "https://genshin.hoyoverse.com")
+    .header("Referer", "https://genshin.hoyoverse.com/")
+    .send()
+    .await
+    .map_err(|_| GIFT_UNKNOWN)?;
+  if !response.status().is_success() {
+    return Err(GIFT_UNKNOWN.into());
+  }
+  gift_result(response.json().await.map_err(|_| GIFT_UNKNOWN)?)
 }
 
 /// 同一时刻只允许一个签到流程，避免启动与手动操作重复提交。
@@ -457,6 +596,23 @@ pub async fn asia_checkin(
 mod tests {
   use super::*;
   #[test]
+  fn gift_codes() {
+    assert!(valid_gift("DEMO-code_1"));
+    for bad in ["", "a b", "a&uid=b", "a/b", "a?b", "a\nb", &"a".repeat(129)] {
+      assert!(!valid_gift(bad));
+    }
+    assert_eq!(gift_result(json!({"retcode":0})).unwrap(), "success");
+    for n in [-2017, -2018] {
+      assert_eq!(gift_result(json!({"retcode":n})).unwrap(), "claimed");
+    }
+    assert_eq!(gift_result(json!({"retcode":-100})).unwrap(), "authorize");
+    for n in [-2001, -2003, -2016, 1034, -8877] {
+      let message = gift_result(json!({"retcode":n,"message":"private"})).unwrap_err();
+      assert!(!message.contains("private"));
+    }
+    assert!(gift_result(json!({"retcode":"0"})).is_err());
+  }
+  #[test]
   fn daily_status() {
     assert!(checkin_response(json!({"retcode":-5003})).is_ok());
     assert!(checkin_response(json!({"retcode":0,"data":{"risk_code":0}})).is_ok());
@@ -490,6 +646,23 @@ mod tests {
     assert!(v["skills"].is_array());
     assert!(v["relics"][0]["sub_property_list"].is_array());
     assert!(normalize_avatar(&mut json!({"base":{}})).is_err());
+  }
+  #[test]
+  fn wish_errors() {
+    assert_eq!(wish_response(json!({"retcode":-100})).unwrap_err(), WISH_REQUIRED);
+    assert!(wish_response(json!({"retcode":1034})).unwrap_err().contains("验证"));
+    assert!(
+      wish_response(json!({"retcode":-321,"message":"secret"})).unwrap_err().contains("-321")
+    );
+  }
+  #[test]
+  fn wish_link_round_trip() {
+    let key = "sample+/=&%";
+    let link = wish_url(key, "301", "0").unwrap();
+    assert_eq!(link.as_str().split('?').next(), Some(WISH));
+    assert_eq!(wish_key(link.as_str()).unwrap(), key);
+    assert_eq!(link.query_pairs().count(), 9);
+    assert!(!link.as_str().contains("cookie"));
   }
   #[test]
   fn wishes() {

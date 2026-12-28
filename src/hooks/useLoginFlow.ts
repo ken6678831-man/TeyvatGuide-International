@@ -1,6 +1,6 @@
 /**
  * 米游社账号登录流程组合式函数。
- * @since Beta v0.13.2
+ * @since Beta v0.14.2
  */
 
 import showDialog from "@comp/func/dialog.js";
@@ -47,8 +47,8 @@ export function useLoginFlow() {
   }
 
   /**
-   * 保存登录账号并更新当前登录状态。
-   * @since Beta v0.13.2
+   * 保存登录账号，验证游戏角色后才切换当前登录状态。
+   * @since Beta v0.14.2
    * @param ck - 账号 Cookie
    * @param brief - 用户简略信息
    * @returns 是否保存成功
@@ -69,10 +69,6 @@ export function useLoginFlow() {
       await TGLogger.Error("[用户登录][saveLoginAccount] 保存用户数据失败：" + loginErrorKind(e));
       return false;
     }
-    uid.value = brief.uid;
-    briefInfo.value = brief;
-    cookie.value = ck;
-    isLogin.value = true;
     return true;
   }
 
@@ -128,7 +124,7 @@ export function useLoginFlow() {
 
   /**
    * 通过米游社登录票据补全 Cookie 并落库。
-   * @since Beta v0.13.2
+   * @since Beta v0.14.2
    * @param ck - 含 stoken 的米游社 Cookie
    */
   async function tryGetTokens(ck: TGApp.App.Account.Cookie): Promise<void> {
@@ -237,6 +233,10 @@ export function useLoginFlow() {
       isTryLogin.value = false;
       return;
     }
+    uid.value = briefInfoGet.uid;
+    briefInfo.value = briefInfoGet;
+    cookie.value = ck;
+    isLogin.value = true;
     await showLoading.end();
     await TGLogger.Info("[用户登录][tryGetTokens] 登录完成，已载入默认游戏账号");
     showSnackbar.success("成功登录!");

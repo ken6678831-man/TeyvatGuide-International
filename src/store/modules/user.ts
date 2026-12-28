@@ -36,6 +36,7 @@ const useUserStore = defineStore(
     const account = ref<TGApp.Sqlite.Account.Game>(getEmptyGameAccount());
     const uid = ref<string>();
     const cookie = ref<TGApp.App.Account.Cookie>();
+    const accountRevision = ref(0);
     let switchingGameAccount = false;
 
     /**
@@ -133,6 +134,8 @@ const useUserStore = defineStore(
       logout,
       removeAccount,
       switchGameAccount,
+      clearLoginState,
+      accountRevision,
     };
   },
   {

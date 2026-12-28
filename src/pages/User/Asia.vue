@@ -10,7 +10,7 @@
     </header>
     <section class="hero">
       <div class="region"><v-icon icon="mdi-earth" size="18" /> 原神国际服 · Asia</div>
-      <template v-if="active">
+      <template v-if="active && !adding">
         <h2>
           {{ active.nickname }} <small>冒险等阶 {{ active.level }}</small>
         </h2>
@@ -30,7 +30,8 @@
           <button class="primary" type="button" :disabled="busy" @click="run(syncAll)">
             <v-icon icon="mdi-sync" size="18" /> 同步亚服数据
           </button>
-          <button type="button" :disabled="busy" @click="run(disconnect)">退出登录</button>
+          <button type="button" :disabled="busy" @click="adding = true">添加亚服账号</button>
+          <button type="button" :disabled="busy" @click="run(disconnect)">退出当前账号</button>
         </div>
         <div class="line daily">
           <button type="button" :disabled="busy" @click="run(() => checkin())">一键签到</button>
@@ -71,7 +72,7 @@
             ><input v-model="remember" type="checkbox" :disabled="busy" /> 保持登录（macOS
             钥匙串）</label
           >
-          <button v-if="pending" type="button" :disabled="busy" @click="run(disconnect)">
+          <button v-if="pending || adding" type="button" :disabled="busy" @click="run(cancelAdd)">
             取消
           </button>
         </div>
@@ -101,6 +102,7 @@
         active ? "同步后的角色、战绩与祈愿记录保存在本机。" : "未登录也可以查看本机已保存的记录。"
       }}</span>
     </div>
+    <AsiaGift v-if="active && !adding" :key="active.uid" :role="active" :disabled="busy" />
     <div class="panels">
       <section v-for="card in panels" :key="card.id" class="panel">
         <header>
@@ -108,7 +110,12 @@
             <img :src="card.icon" alt="" height="36" width="36" />
             <h2>{{ card.title }}</h2>
           </div>
-          <button v-if="active" type="button" :disabled="busy" @click="run(() => update(card))">
+          <button
+            v-if="active && !adding"
+            type="button"
+            :disabled="busy"
+            @click="run(() => update(card))"
+          >
             <v-icon icon="mdi-refresh" size="16" /> 同步
           </button>
         </header>
@@ -173,8 +180,9 @@
           <p>{{ wishes ?? "单独同步官方可查询的祈愿记录，也可从本地导入 UIGF 文件。" }}</p>
           <div class="line">
             <RouterLink to="/user/gacha">祈愿统计与导入 →</RouterLink>
+            <CopyWishLink v-if="active && !adding" :uid="currentUid" :disabled="busy" />
             <button
-              v-if="active"
+              v-if="active && !adding"
               :disabled="busy"
               type="button"
               :aria-expanded="useLink"
@@ -184,7 +192,7 @@
             </button>
           </div>
           <form
-            v-if="active && useLink"
+            v-if="active && !adding && useLink"
             autocomplete="off"
             class="line"
             @submit.prevent="submitSecret($event, true)"
@@ -206,7 +214,12 @@
     <section class="panel challenges">
       <header>
         <h2>高难挑战</h2>
-        <button v-if="active" type="button" :disabled="busy" @click="run(updateChallenges)">
+        <button
+          v-if="active && !adding"
+          type="button"
+          :disabled="busy"
+          @click="run(updateChallenges)"
+        >
           同步高难战绩
         </button>
       </header>
@@ -223,12 +236,20 @@
   </div>
 </template>
 <script lang="ts" setup>
+import AsiaGift from "@comp/app/asia-gift.vue";
+import showDialog from "@comp/func/dialog.js";
+import CopyWishLink from "@comp/userGacha/copy-wish-link.vue";
+import useUserStore from "@store/user.js";
 import { maskUid, maskUidTail } from "@utils/display/TGUid.js";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 
 import {
+  cancelLogin,
   checkin,
-  checkinKey,
+  autoCheckin,
+  loadPreference,
+  toggleCheckin,
   checkinResult,
   roles,
   currentUid,
@@ -246,6 +267,15 @@ import {
   characters,
 } from "@/request/asia.js";
 
+const route = useRoute();
+const router = useRouter();
+const adding = ref(route.query.add === "asia");
+watch(
+  () => route.query.add,
+  (v) => {
+    adding.value = v === "asia";
+  },
+);
 const panels = <const>[
   { id: "note", title: "实时便笺", icon: "/UI/daily/resin.webp", sync: syncNote },
   { id: "record", title: "原神战绩", icon: "/UI/nav/userRecord.webp", sync: syncRecord },
@@ -265,14 +295,6 @@ const recovery = computed<string>(() => {
     : "树脂已满";
 });
 
-const autoCheckin = ref<boolean>(false);
-function loadPreference(): void {
-  autoCheckin.value = localStorage.getItem(checkinKey()) === "1";
-}
-function toggleCheckin(): void {
-  if (autoCheckin.value) localStorage.setItem(checkinKey(), "1");
-  else localStorage.removeItem(checkinKey());
-}
 const remember = ref<boolean>(true);
 const challengeStatus = ref<string>("");
 const pending = ref<boolean>(false);
@@ -319,7 +341,22 @@ async function begin(): Promise<void> {
   manual.value = false;
 }
 
+async function cancelAdd(): Promise<void> {
+  await cancelLogin();
+  pending.value = false;
+  manual.value = false;
+  adding.value = false;
+  if (route.query.add)
+    await router.replace(useUserStore().account.gameBiz === "hk4e_cn" ? "/home" : "/");
+}
 async function disconnect(): Promise<void> {
+  if (
+    !(await showDialog.check(
+      "退出当前 HoYoLAB 账号",
+      "仅清除此账号的登录信息，保留本机角色、战绩及祈愿数据。",
+    ))
+  )
+    return;
   await logout();
   reset();
 }
@@ -327,6 +364,8 @@ async function disconnect(): Promise<void> {
 async function connect(cookie?: string): Promise<void> {
   progress.value = "正在读取亚服角色…";
   await login(cookie, remember.value);
+  adding.value = false;
+  if (route.query.add) await router.replace("/");
   loadPreference();
   reset();
   await syncAll();
@@ -377,18 +416,24 @@ async function updateChallenges(): Promise<void> {
 }
 
 async function syncAll(): Promise<void> {
+  const owner = currentUid.value;
   for (const [index, card] of panels.slice(0, 3).entries()) {
+    if (!owner || currentUid.value !== owner) return;
     await update(card, undefined, `${index + 1} / 4 · `);
   }
-  await updateChallenges();
+  if (currentUid.value === owner) await updateChallenges();
 }
 
 onMounted(() =>
   run(async () => {
+    if (useUserStore().account.gameBiz === "hk4e_cn") {
+      if (!adding.value && route.query.view !== "asia") await router.replace("/home");
+      return;
+    }
     progress.value = "正在检查登录状态…";
     await restore();
     loadPreference();
-    await checkin(true);
+    if (!adding.value) await checkin(true);
     if (active.value && !record.value) await syncAll();
   }),
 );

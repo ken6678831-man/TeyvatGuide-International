@@ -9,7 +9,7 @@
       />
       <div class="mid-menu">
         <!-- 菜单项 -->
-        <v-list-item to="/" title="国际服 · Asia">
+        <v-list-item to="/?view=asia" title="国际服 · Asia">
           <template #prepend><v-icon class="side-icon">mdi-earth</v-icon></template>
         </v-list-item>
         <v-list-item :link="true" :title.attr="'首页'" class="thin-spacer" to="/home">
@@ -385,7 +385,7 @@
             </v-list-item>
           </template>
           <v-list :nav="true" class="side-list-menu" density="compact">
-            <v-list-item to="/" title="HoYoLAB 亚服登录" prepend-icon="mdi-earth" />
+            <v-list-item to="/?add=asia" title="添加 HoYoLAB 账号" prepend-icon="mdi-earth" />
             <v-list-item class="side-item-menu sub" @click="tryCaptchaLogin()">
               <v-list-item-title>国服验证码登录</v-list-item-title>
               <v-list-item-subtitle>使用手机号登录</v-list-item-subtitle>
@@ -409,50 +409,7 @@
             </v-list-item>
           </v-list>
         </v-menu>
-        <!-- 切换账号 -->
-        <v-menu
-          v-if="isLogin"
-          v-model="switchAccountMenuOpen"
-          :disabled="isTryLogin"
-          :open-on-click="true"
-          location="end"
-          @update:model-value="handleGameAccountToggle"
-        >
-          <template #activator="{ props }">
-            <v-list-item :title.attr="'切换账号'" v-bind="props">
-              <v-list-item-title>切换账号</v-list-item-title>
-              <template #prepend>
-                <span class="side-icon-wrap">
-                  <v-icon class="side-icon">mdi-account-switch</v-icon>
-                  <v-icon
-                    class="side-expand-icon"
-                    icon="mdi-chevron-right"
-                    :class="{ active: switchAccountMenuOpen }"
-                    size="12"
-                  />
-                </span>
-              </template>
-            </v-list-item>
-          </template>
-          <v-list :nav="true" class="side-list-menu">
-            <v-list-item
-              v-for="ac in allGameAc"
-              :key="ac.gameUid"
-              class="side-item-menu sub"
-              @click="trySwitchGameAccount(ac)"
-            >
-              <v-list-item-title>{{ ac.nickname }}</v-list-item-title>
-              <v-list-item-subtitle>
-                {{ maskUidTail(ac.gameUid) }}({{ ac.regionName }})
-              </v-list-item-subtitle>
-              <template #append>
-                <div v-if="ac.gameUid === account.gameUid" title="当前登录账号">
-                  <v-icon color="green">mdi-check</v-icon>
-                </div>
-              </template>
-            </v-list-item>
-          </v-list>
-        </v-menu>
+        <AccountManager :disabled="isTryLogin" @add-cn="addAccountMenuOpen = true" />
         <!-- 主题切换 -->
         <v-list-item
           :prepend-icon="theme === 'default' ? 'mdi-weather-night' : 'mdi-weather-sunny'"
@@ -475,11 +432,11 @@
   <ToGameLogin v-model="showLoginQr" @success="tryGetTokens" />
 </template>
 <script lang="ts" setup>
+import AccountManager from "@comp/app/account-manager.vue";
 import showSnackbar from "@comp/func/snackbar.js";
 import ToGameLogin from "@comp/pageConfig/tco-gameLogin.vue";
 import VpOverlayFollow from "@comp/viewPost/vp-overlay-follow.vue";
 import { useLoginFlow } from "@hooks/useLoginFlow.js";
-import TSUserAccount from "@Sqlm/userAccount.js";
 import useAppStore from "@store/app.js";
 import useUserStore from "@store/user.js";
 import { event, webviewWindow } from "@tauri-apps/api";
@@ -488,16 +445,15 @@ import type { Event, UnlistenFn } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
 import mhyClient from "@utils/app/TGClient.js";
-import { maskUid, maskUidTail } from "@utils/display/TGUid.js";
 import { tryCallYae } from "@utils/game/TGGame.js";
 import TGHttps from "@utils/network/TGHttps.js";
 import TGLogger from "@utils/system/TGLogger.js";
 import { storeToRefs } from "pinia";
-import { computed, onMounted, onUnmounted, ref, shallowRef } from "vue";
+import { computed, onMounted, onUnmounted, ref } from "vue";
 
 const userStore = useUserStore();
 const { sidebar, theme, isLogin } = storeToRefs(useAppStore());
-const { uid, briefInfo, account } = storeToRefs(userStore);
+const { briefInfo, account } = storeToRefs(userStore);
 let themeListener: UnlistenFn | null = null;
 
 // @ts-expect-error The import.meta meta-property is not allowed in files which will build into CommonJS output.
@@ -513,17 +469,11 @@ const wikiMenuOpen = ref<boolean>(false);
 const storyMenuOpen = ref<boolean>(false);
 const userMenuOpen = ref<boolean>(false);
 const addAccountMenuOpen = ref<boolean>(false);
-const switchAccountMenuOpen = ref<boolean>(false);
-const allGameAc = shallowRef<Array<TGApp.Sqlite.Account.Game>>([]);
-
 const rail = computed<boolean>({
   get: () => sidebar.value.collapse,
   set: (v) => (sidebar.value.collapse = v),
 });
 
-function handleGameAccountToggle(value: boolean): void {
-  if (value) void loadAllGameAc();
-}
 const userInfo = computed<TGApp.App.Account.BriefInfo>(() => {
   if (briefInfo.value && briefInfo.value.nickname) return briefInfo.value;
   return { nickname: "国服账号", uid: "-1", desc: "国服账号", avatar: "/UI/nav/lumine.webp" };
@@ -543,35 +493,6 @@ onUnmounted(() => {
     themeListener = null;
   }
 });
-
-async function loadAllGameAc(): Promise<void> {
-  allGameAc.value = [];
-  let res: Array<TGApp.Sqlite.Account.Game> = [];
-  const uidList = await TSUserAccount.account.getAllUid();
-  for (const r of uidList) {
-    const gameAcs = await TSUserAccount.game.getAccount(r);
-    res = res.concat(gameAcs);
-  }
-  res = res.filter((i) => i.gameBiz === "hk4e_cn");
-  allGameAc.value = res;
-}
-
-async function trySwitchGameAccount(ac: TGApp.Sqlite.Account.Game): Promise<void> {
-  try {
-    const acM = await TSUserAccount.account.getAccount(ac.uid);
-    if (!acM) {
-      showSnackbar.warn(`未找到米社用户${maskUid(ac.uid)}的用户信息`);
-      return;
-    }
-    const res = await userStore.switchGameAccount(ac.gameUid, acM);
-    if (!res) return;
-    await TGLogger.Info(`[ToSwitchAc] 切换到用户${uid.value}的游戏UID${ac.gameUid}成功`);
-  } catch (e) {
-    const errMsg = TGHttps.getErrMsg(e);
-    showSnackbar.error(`切换游戏账户失败：${errMsg}`);
-    await TGLogger.Error(`[ToSwitchAc] 切换游戏UID${ac.gameUid}失败：${errMsg}`);
-  }
-}
 
 async function switchTheme(): Promise<void> {
   await event.emit("readTheme", theme.value === "default" ? "dark" : "default");

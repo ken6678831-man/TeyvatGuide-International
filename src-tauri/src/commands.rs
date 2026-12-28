@@ -268,7 +268,7 @@ pub async fn create_window(
   url: String,
   option: WindowConfig,
 ) -> Result<(), String> {
-  if label == crate::hoyo_auth::LOGIN_LABEL {
+  if label == crate::hoyo_auth::LOGIN_LABEL || label == crate::hoyo_auth::WISH_LABEL {
     return Err("禁止操作 HoYoLAB 登录窗口".into());
   }
   with_window_label_lock(&label, || {
@@ -334,7 +334,7 @@ pub async fn destroy_window(app_handle: AppHandle, label: String) -> Result<(), 
 /// - `Err(String)`: 未找到窗口或执行失败的错误描述。
 #[tauri::command]
 pub async fn execute_js(app_handle: AppHandle, label: String, js: String) -> Result<(), String> {
-  if label == crate::hoyo_auth::LOGIN_LABEL {
+  if label == crate::hoyo_auth::LOGIN_LABEL || label == crate::hoyo_auth::WISH_LABEL {
     return Err("禁止操作 HoYoLAB 登录窗口".into());
   }
   with_window_label_lock(&label, || {

@@ -45,8 +45,14 @@ use crate::travelers_tales::create_travelers_tales;
 use tauri::{Emitter, Manager, Window, WindowEvent, generate_context, generate_handler};
 
 // 子窗口 label 的数组
-pub const SUB_WINDOW_LABELS: [&str; 5] =
-  ["Sub_window", "Dev_JSON", "mhy_client", "travelers_tales", hoyo_auth::LOGIN_LABEL];
+pub const SUB_WINDOW_LABELS: [&str; 6] = [
+  "Sub_window",
+  "Dev_JSON",
+  "mhy_client",
+  "travelers_tales",
+  hoyo_auth::LOGIN_LABEL,
+  hoyo_auth::WISH_LABEL,
+];
 
 /// 统一处理主窗口与子窗口的关闭请求。
 ///
@@ -155,12 +161,20 @@ pub fn run() {
     })
     .invoke_handler(generate_handler![
       hoyo_auth::hoyo_open,
+      hoyo_auth::wish_open,
+      hoyo_auth::wish_close,
       hoyo_auth::hoyo_login,
       hoyo_auth::hoyo_status,
+      hoyo_auth::hoyo_profiles,
+      hoyo_auth::hoyo_switch,
+      hoyo_auth::hoyo_remove,
+      hoyo_auth::hoyo_cancel,
       hoyo_auth::hoyo_logout,
       asia::asia_checkin,
+      asia::asia_redeem,
       asia::asia_data,
       asia::asia_wishes,
+      asia::asia_copy_wish_link,
       init_app,
       create_window,
       destroy_window,
