@@ -2,6 +2,14 @@
 
 国际服单独编号。上游版本见 [TeyvatGuide v0.14.1 原始记录](docs/changelogs/upstream-0.14.1.md)。
 
+## [intl-v0.5.0](https://github.com/ken6678831-man/TeyvatGuide-International/releases/tag/intl-v0.5.0) · 2026-12-28
+
+- 新增亚服兑换码、角色确认、重复提示和按角色保存的本地兑换记录。
+- 整合多账号管理、双服切换、按角色设置启动签到及旧版亚服钥匙串兼容。
+- 新增亚服祈愿链接复制、单独授权与错误分类。临时授权在账号切换时重置。
+
+Adds Asia gift redemption and local history, multi-account switching, per-role startup check-in and temporary wish links. [升级说明 · Release notes](RELEASE_NOTES.md)
+
 ## 0.2.0
 
 - 亚服首页新增 HoYoLAB 一键签到与可选启动签到，默认关闭自动签到。

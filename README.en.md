@@ -38,6 +38,14 @@ The sidebar’s HoYoLAB shortcut opens the [official website](https://www.hoyola
 
 Challenge seasons may be incomplete, new item icons may be missing and sessions may expire across restarts. Some third-party login pop-ups may fail. See the [detailed comparison in Chinese](docs/asia.md), [build and contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md). Never post credentials, wish URLs or account data.
 
+## New in 0.5.0
+
+- **账号管理** in the sidebar manages saved Asia and mainland accounts. Removing an account keeps local game records. Optional startup check-in runs only for the selected role.
+- **兑换码** on the Asia dashboard redeems a code after confirmation. Local history covers only results confirmed through this app. Check in-game mail if the outcome is uncertain.
+- **复制祈愿链接** copies a temporary wish link. Additional HoYoverse authorization may be required. Use trusted tools only and never publish the link.
+
+See [release notes and upgrade instructions](RELEASE_NOTES.md).
+
 ## Credits
 
 The [MIT license](LICENSE) retains BTMuli’s copyright. Game assets, trademarks and fonts remain subject to their respective terms. The code license grants no redistribution rights to game artwork. See [upstream sources](docs/项目资源说明.md) and [third-party notices](notices/).
